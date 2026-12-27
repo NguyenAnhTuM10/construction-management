@@ -4,96 +4,108 @@ import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Đổi exception thành {@link ApiResponse}. Thông báo trả ra lấy từ {@link ErrorCode}, không lấy từ exception,
+ * để không lộ SQL hay dữ liệu nội bộ. Log cũng không ghi giá trị người dùng gửi lên.
+ */
 @ControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
 
-    // ✅ 1. Xử lý chính các lỗi nghiệp vụ (BusinessException)
-    @ExceptionHandler(value = BusinessException.class)
-    ResponseEntity<ApiResponse> handleBusinessException(BusinessException ex) {
-        ErrorCode errorCode = ex.getErrorCode();
-        ;
-        log.error("Business Exception: Code={}, Message={}", errorCode.getCode(), ex.getMessage());
-
-        return ResponseEntity
-                // HTTP Status Code từ ErrorCode
-                .status(errorCode.getStatusCode())
-                // Body được tạo bởi ApiResponse.error()
-                .body(ApiResponse.error(errorCode));
+    @ExceptionHandler(BusinessException.class)
+    ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
+        log.warn("Business Exception: {}", ex.getErrorCode());
+        return respond(ex.getErrorCode());
     }
 
-    // ✅ 2. Xử lý Access Denied (403 Forbidden)
-    @ExceptionHandler(value = AccessDeniedException.class)
-    ResponseEntity<ApiResponse> handleAccessDeniedException(AccessDeniedException ex) {
-        ErrorCode errorCode = ErrorCode.USER_UNAUTHORIZE;
-        log.warn("Access Denied: {}", ex.getMessage());
-
-        return ResponseEntity
-                .status(errorCode.getStatusCode())
-                .body(ApiResponse.error(errorCode));
-    }
-
-    // ✅ 3. Xử lý Validation Errors (@Valid, @NotNull,...)
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse> handleValidationException(MethodArgumentNotValidException ex) {
-
-        // Lấy thông báo lỗi đầu tiên (giả định là tên ENUM key)
-        String enumKey = ex.getBindingResult().getFieldError().getDefaultMessage();
-        ErrorCode errorCode = ErrorCode.INVALID_KEY_ENUM; // Fallback
-
-        // Map chứa lỗi chi tiết (nếu cần)
-        Map<String, String> errors = new HashMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(error.getField(), error.getDefaultMessage())
-        );
-
-        try {
-            // Cố gắng ánh xạ từ thông báo lỗi sang ErrorCode
-            errorCode = ErrorCode.valueOf(enumKey);
-        } catch (IllegalArgumentException e) {
-            log.warn("Validation error with no matching ErrorCode found, using default: {}", enumKey);
-            // Nếu không tìm thấy ENUM, có thể trả về lỗi 400 chung với data chứa chi tiết lỗi
-            return ResponseEntity
-                    .status(errorCode.getStatusCode())
-                    .body(ApiResponse.errorWithData(errorCode, errors));
-        }
-
-        // Nếu tìm thấy ENUM code
-        return ResponseEntity
-                .status(errorCode.getStatusCode())
-                .body(ApiResponse.error(errorCode));
-    }
-
-    // ⚠️ 4. Xử lý chung cho tất cả các RuntimeException khác (500 Internal Server Error)
-    @ExceptionHandler(value = RuntimeException.class)
-    ResponseEntity<ApiResponse> handleRuntimeException(RuntimeException ex) {
-        log.error("Unhandled Internal Server Error:", ex);
-        ErrorCode errorCode = ErrorCode.ERROR_500_INTERNAL_SERVER;
-
-        // Trả về lỗi 500 với thông báo chung
-        return ResponseEntity
-                .status(errorCode.getStatusCode())
-                .body(ApiResponse.error(errorCode));
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
+        return respond(ErrorCode.USER_UNAUTHORIZE);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.<Void>builder()
-                        .code(ErrorCode.INVALID_CREDENTIALS.getCode())
-                        .message(ErrorCode.INVALID_CREDENTIALS.getMessage())
-                        .build());
+    ResponseEntity<ApiResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
+        return respond(ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    @ExceptionHandler(LockedException.class)
+    ResponseEntity<ApiResponse<Void>> handleLockedAccount(LockedException ex) {
+        return respond(ErrorCode.ACCOUNT_LOCKED);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ApiResponse<Object>> handleValidation(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> errors.put(error.getField(), error.getDefaultMessage()));
+
+        // Thông báo của ràng buộc có thể là tên một ErrorCode; nếu không thì trả lỗi chung kèm chi tiết từng trường
+        String firstMessage = errors.values().stream().findFirst().orElse(null);
+        for (ErrorCode code : ErrorCode.values()) {
+            if (code.name().equals(firstMessage)) {
+                return ResponseEntity.status(code.getStatusCode()).body(ApiResponse.error(code));
+            }
+        }
+        ErrorCode fallback = ErrorCode.INVALID_KEY_ENUM;
+        return ResponseEntity.status(fallback.getStatusCode()).body(ApiResponse.errorWithData(fallback, errors));
+    }
+
+    /** JSON hỏng, thiếu tham số, sai kiểu tham số hoặc tên enum không tồn tại. */
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            ServletRequestBindingException.class,
+            TypeMismatchException.class,
+            HandlerMethodValidationException.class,
+            IllegalArgumentException.class
+    })
+    ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception ex) {
+        log.warn("Bad request: {}", ex.getClass().getSimpleName());
+        return respond(ErrorCode.INVALID_INPUT);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<ApiResponse<Void>> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
+        return respond(ErrorCode.METHOD_NOT_ALLOWED);
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    ResponseEntity<ApiResponse<Void>> handleUnknownPath(Exception ex) {
+        return respond(ErrorCode.RESOURCE_NOT_FOUND);
+    }
+
+    @ExceptionHandler({DataIntegrityViolationException.class, PessimisticLockingFailureException.class})
+    ResponseEntity<ApiResponse<Void>> handleDataConflict(Exception ex) {
+        log.warn("Data conflict: {}", ex.getClass().getSimpleName());
+        return respond(ErrorCode.DATA_CONFLICT);
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    ResponseEntity<ApiResponse<Void>> handleUnexpected(RuntimeException ex) {
+        log.error("Unhandled Internal Server Error:", ex);
+        return respond(ErrorCode.ERROR_500_INTERNAL_SERVER);
+    }
+
+    private ResponseEntity<ApiResponse<Void>> respond(ErrorCode code) {
+        return ResponseEntity.status(code.getStatusCode()).body(ApiResponse.error(code));
     }
 }
