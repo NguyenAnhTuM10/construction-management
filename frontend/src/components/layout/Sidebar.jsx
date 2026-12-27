@@ -1,218 +1,24 @@
 import { useState, useMemo } from 'react';
 import { Layout, Menu } from 'antd';
 import { useNavigate, useLocation } from 'react-router-dom';
-import {
-  DashboardOutlined,
-  ShoppingOutlined,
-  AppstoreOutlined,
-  ShoppingCartOutlined,
-  TeamOutlined,
-  DatabaseOutlined,
-  ShopOutlined,
-  UserOutlined,
-  CheckSquareOutlined,
-  DollarOutlined,
-  WalletOutlined,
-  BarChartOutlined,
-  HomeOutlined,
-  SettingOutlined,
-  UsergroupAddOutlined,
-  RobotOutlined,
-} from '@ant-design/icons';
-import { useAuth } from '../../hooks/useAuth';
-import { ROLES } from '../../utils/constants';
+import { HomeOutlined } from '@ant-design/icons';
+import { usePermission } from '../../hooks/usePermission';
+import { buildMenuItems } from '../../routes/navigation';
 
 const { Sider } = Layout;
 
 const Sidebar = ({ collapsed, onCollapse }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { can } = usePermission();
 
-  // Lấy selected key từ path
-  const selectedKey = useMemo(() => {
-    const path = location.pathname;
-    // Lấy phần đầu tiên của path sau /
-    const segments = path.split('/').filter(Boolean);
-    const firstSegment = segments[0] || 'dashboard';
-    return firstSegment;
-  }, [location.pathname]);
+  // Lấy phần đầu của đường dẫn làm mục đang chọn
+  const selectedKey = useMemo(
+    () => location.pathname.split('/').filter(Boolean)[0] || '',
+    [location.pathname],
+  );
 
-  // Menu items theo role
-  const menuItems = useMemo(() => {
-    const role = user?.role;
-
-    // Menu chung
-    const commonItems = [
-      {
-        key: 'dashboard',
-        icon: <DashboardOutlined />,
-        label: 'Tổng quan',
-      },
-    ];
-
-    // Menu ADMIN
-    const adminItems = [
-      ...commonItems,
-      {
-        key: 'products',
-        icon: <ShoppingOutlined />,
-        label: 'Sản phẩm',
-      },
-      {
-        key: 'categories',
-        icon: <AppstoreOutlined />,
-        label: 'Danh mục',
-      },
-      {
-        key: 'orders',
-        icon: <ShoppingCartOutlined />,
-        label: 'Đơn hàng',
-      },
-      {
-        key: 'customers',
-        icon: <TeamOutlined />,
-        label: 'Khách hàng',
-      },
-      {
-        key: 'inventory',
-        icon: <DatabaseOutlined />,
-        label: 'Kho hàng',
-        children: [
-          {
-            key: 'warehouses',
-            label: 'Danh sách kho',
-          },
-          {
-            key: 'inventory-balance',
-            label: 'Tồn kho',
-          },
-          {
-            key: 'transactions',
-            label: 'Giao dịch kho',
-          },
-          {
-            key: 'forecast',
-            icon: <RobotOutlined style={{ color: '#722ed1' }} />,
-            label: 'Dự Báo AI',
-          },
-        ],
-      },
-      {
-        key: 'suppliers',
-        icon: <ShopOutlined />,
-        label: 'Nhà cung cấp',
-      },
-      {
-        type: 'divider'
-      },
-      {
-        key: 'employees',
-        icon: <UserOutlined />,
-        label: 'Nhân viên',
-      },
-      {
-        key: 'users',
-        icon: <UsergroupAddOutlined />,
-        label: 'Tài khoản',
-      },
-      {
-        key: 'tasks',
-        icon: <CheckSquareOutlined />,
-        label: 'Công việc',
-      },
-      {
-        type: 'divider'
-      },
-      {
-        key: 'payments',
-        icon: <DollarOutlined />,
-        label: 'Thanh toán',
-      },
-      {
-        key: 'salaries',
-        icon: <WalletOutlined />,
-        label: 'Lương',
-      },
-      {
-        key: 'reports',
-        icon: <BarChartOutlined />,
-        label: 'Báo cáo',
-      },
-    ];
-
-    // Menu SALE
-    const saleItems = [
-      ...commonItems,
-      {
-        key: 'products',
-        icon: <ShoppingOutlined />,
-        label: 'Sản phẩm',
-      },
-      {
-        key: 'orders',
-        icon: <ShoppingCartOutlined />,
-        label: 'Đơn hàng',
-      },
-      {
-        key: 'customers',
-        icon: <TeamOutlined />,
-        label: 'Khách hàng',
-      },
-      {
-        key: 'my-tasks',
-        icon: <CheckSquareOutlined />,
-        label: 'Công việc của tôi',
-      },
-    ];
-
-    // Menu ACCOUNTANT
-    const accountantItems = [
-      ...commonItems,
-      {
-        key: 'orders',
-        icon: <ShoppingCartOutlined />,
-        label: 'Đơn hàng',
-      },
-      {
-        key: 'payments',
-        icon: <DollarOutlined />,
-        label: 'Thanh toán',
-      },
-      {
-        key: 'customers',
-        icon: <TeamOutlined />,
-        label: 'Công nợ KH',
-      },
-      {
-        key: 'salaries',
-        icon: <WalletOutlined />,
-        label: 'Lương nhân viên',
-      },
-      {
-        key: 'reports',
-        icon: <BarChartOutlined />,
-        label: 'Báo cáo',
-      },
-      {
-        key: 'my-tasks',
-        icon: <CheckSquareOutlined />,
-        label: 'Công việc của tôi',
-      },
-    ];
-
-    // Trả về menu theo role
-    switch (role) {
-      case ROLES.ADMIN:
-        return adminItems;
-      case ROLES.SALE:
-        return saleItems;
-      case ROLES.ACCOUNTANT:
-        return accountantItems;
-      default:
-        return commonItems;
-    }
-  }, [user?.role]);
+  const menuItems = useMemo(() => buildMenuItems(can), [can]);
 
   // Handle menu click
   const handleMenuClick = ({ key }) => {

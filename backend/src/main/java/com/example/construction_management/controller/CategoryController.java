@@ -1,19 +1,20 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.dto.request.CategoryDTO;
 import com.example.construction_management.entity.Category;
 import com.example.construction_management.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
+@AllowedRoles(RoleName.ADMIN)
 @RequestMapping("/categories")
-@PreAuthorize("hasAnyRole('ADMIN')")
 public class CategoryController {
 
     private final CategoryService categoryService;
@@ -24,6 +25,7 @@ public class CategoryController {
     }
 
     // GET /api/categories
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<List<Category>> getAllCategories() {
@@ -32,6 +34,7 @@ public class CategoryController {
     }
 
     // GET /api/categories/{id}
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<Category> getCategoryById(@PathVariable Long id) {

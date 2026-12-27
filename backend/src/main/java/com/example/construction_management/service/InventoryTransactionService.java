@@ -1,5 +1,7 @@
 package com.example.construction_management.service;
 
+import com.example.construction_management.identity.application.CurrentAccountService;
+
 import com.example.construction_management.dto.request.InventoryTransactionItemRequest;
 import com.example.construction_management.dto.request.InventoryTransactionRequest;
 import com.example.construction_management.dto.response.InventoryTransactionResponse;
@@ -14,7 +16,6 @@ import com.example.construction_management.mapper.InventoryTransactionMapper;
 import com.example.construction_management.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +31,7 @@ public class InventoryTransactionService {
     private final ProductRepository productRepository;
     private final SupplierRepository supplierRepository;
     private final OrderRepository orderRepository;
-    private final UserRepository userRepository;
+    private final CurrentAccountService currentAccount;
     private final InventoryTransactionMapper transactionMapper;
     private final InventoryBalanceService inventoryBalanceService;
 
@@ -103,10 +104,7 @@ public class InventoryTransactionService {
         }
 
         // Set created by
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_EXISTED));
-        transaction.setCreatedBy(user);
+        transaction.setCreatedBy(currentAccount.require());
 
         // Add items
         for (InventoryTransactionItemRequest itemRequest : request.getItems()) {

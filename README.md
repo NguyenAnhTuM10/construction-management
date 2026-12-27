@@ -25,7 +25,7 @@ A full-stack business management platform for construction material companies, c
 
 | Module | Highlights |
 |---|---|
-| **Authentication** | JWT access + refresh token, role-based access (ADMIN / SALE / ACCOUNTANT / USER), BCrypt passwords |
+| **Authentication** | JWT access + refresh token, role-based access (ADMIN / SALE / ACCOUNTANT / WAREHOUSE / USER), BCrypt passwords |
 | **Orders** | Full order lifecycle (PENDING → CONFIRMED → PROCESSING → SHIPPING → COMPLETED / CANCELLED), stock auto-deduction on create, stock restore on cancel |
 | **Payments** | Partial & full payment tracking, real-time debt calculation per customer, support for CASH / BANK\_TRANSFER / CHEQUE |
 | **Inventory** | Multi-warehouse stock management, IN/OUT transactions with weighted-average cost (WAC), audit log on every mutation |
@@ -51,7 +51,7 @@ React (Ant Design) ──[Axios / REST]──► Spring Boot ──► MySQL
 ```
 
 **Request flow:** `Controller → Service → Repository → MySQL`  
-**Security:** Every request passes through `JwtAuthenticationFilter` before reaching business logic. Role enforcement is applied both at route level (`SecurityConfig`) and method level (`@PreAuthorize`).
+**Security:** `JwtAuthenticationFilter` authenticates every request and reloads the account from the database, so a role change, lock or deletion applies at once. Roles are checked in one place, `EndpointAccessInterceptor`, from the annotation on each API. An API without one is refused.
 
 **Domain rules worth noting:**
 - `Product.stock` is a cache — source of truth is `InventoryBalance` per (warehouse, product).
@@ -87,6 +87,8 @@ InventoryTransaction ── InventoryTransactionItem ── Product
 docker compose up --build
 ```
 
+Docker Compose runs the backend with the `dev` profile. Use it on a development machine only.
+
 | Service | URL |
 |---|---|
 | Frontend | http://localhost:3000 |
@@ -101,7 +103,7 @@ docker compose up --build
 # 1. Create the database
 mysql -u root -p -e "CREATE DATABASE construction_db;"
 
-# 2. Start backend
+# 2. Start backend (spring-boot:run turns on the dev profile)
 cd backend
 ./mvnw spring-boot:run
 
@@ -111,13 +113,28 @@ npm install
 npm run dev
 ```
 
-Default credentials seeded on first startup:
+A packaged jar does not turn on `dev` by itself: `SPRING_PROFILES_ACTIVE=dev java -jar target/*.jar`.
+
+Accounts created on startup in `dev` only (a changed password is never reset):
 
 | Username | Password | Role |
 |---|---|---|
 | `admin1` | `admin123` | ADMIN |
 | `sale1` | `sale123` | SALE |
 | `accountant1` | `accountant123` | ACCOUNTANT |
+| `warehouse1` | `warehouse123` | WAREHOUSE |
+
+## Roles
+
+| Role | Can do |
+|---|---|
+| `ADMIN` | Everything |
+| `SALE` | Orders and customers (view, create, edit, cancel), view products, stock and payments by order or customer, staff names only |
+| `ACCOUNTANT` | Payments (view, record), salaries, reports, view orders, customers, products, stock and staff |
+| `WAREHOUSE` | Warehouses, stock vouchers, suppliers, inventory reports and forecasts, view orders (without payment data) and products |
+| `USER` | Own profile and own tasks only |
+
+Every signed-in role can also see and work on the tasks assigned to them.
 
 ---
 
@@ -220,7 +237,9 @@ construction-management/
 ├── backend/                   # Spring Boot application
 │   └── src/main/java/
 │       └── .../
-│           ├── config/        # Security, OpenAPI, JWT config
+│           ├── identity/      # Accounts and login: api, application, domain, infrastructure
+│           ├── shared/        # Role annotations and the access check
+│           ├── config/        # OpenAPI, scheduling, HTTP client
 │           ├── controller/    # REST controllers
 │           ├── service/       # Business logic
 │           ├── repository/    # Spring Data JPA
@@ -228,8 +247,7 @@ construction-management/
 │           ├── dto/           # Request / Response DTOs
 │           ├── mapper/        # MapStruct mappers
 │           ├── enums/         # Domain enums
-│           ├── exception/     # BusinessException + ErrorCode
-│           └── security/      # JWT filter, UserDetailsService
+│           └── exception/     # BusinessException + ErrorCode
 ├── frontend/                  # React + Vite application
 │   └── src/
 ├── docker-compose.yaml
@@ -238,11 +256,27 @@ construction-management/
 
 ---
 
-## Environment Variables (Production)
+## Environment Variables
 
 | Variable | Description |
 |---|---|
+| `SPRING_PROFILES_ACTIVE` | Only `dev` turns on development mode. Unset means production rules. |
 | `SPRING_DATASOURCE_URL` | JDBC URL for MySQL |
 | `SPRING_DATASOURCE_USERNAME` | DB username |
 | `SPRING_DATASOURCE_PASSWORD` | DB password |
-| `JWT_SECRET` | Secret key for signing JWTs |
+| `JWT_SECRET` | Key for signing JWTs. Required outside `dev`, at least 32 bytes. The application does not start with a missing, short or publicly known key. |
+| `CORS_ALLOWED_ORIGINS` | Comma separated origins allowed to call the API from a browser, matched exactly. Empty: none. `*` stops the startup. `dev` defaults to `http://localhost:5173,http://localhost:3000`. |
+| `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_EMAIL` | Create the first ADMIN. See below. |
+| `SWAGGER_ENABLED` | `true` to serve Swagger UI. Off by default, on in `dev`. |
+
+### Create the first ADMIN
+
+Outside `dev` no account is created by default. While the database has no ADMIN, set `BOOTSTRAP_ADMIN_USERNAME` and `BOOTSTRAP_ADMIN_PASSWORD` (at least 8 characters; `BOOTSTRAP_ADMIN_EMAIL` is optional and defaults to `<username>@localhost`) and start the application. Once an ADMIN exists these variables are ignored, so remove them. Only an ADMIN can create other accounts (`POST /auth/register`).
+
+An upgraded database may still hold `admin1`, `sale1`, `accountant1` or `warehouse1` with the default password. The log warns about each; change the password or lock the account.
+
+Before this version anyone could register as `ADMIN`. After upgrading, review the accounts that hold the role and demote the ones you do not know:
+
+```sql
+SELECT u.id, u.username, u.email FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'ADMIN';
+```

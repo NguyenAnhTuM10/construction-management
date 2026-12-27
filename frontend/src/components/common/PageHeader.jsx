@@ -16,7 +16,7 @@ const PageHeader = ({
       {breadcrumbs.length > 0 && (
         <Breadcrumb style={{ marginBottom: 16 }}>
           <Breadcrumb.Item>
-            <Link to="/dashboard">
+            <Link to="/">
               <HomeOutlined />
             </Link>
           </Breadcrumb.Item>

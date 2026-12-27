@@ -1,22 +1,32 @@
 import { useState, useEffect } from 'react';
 import { Form, Input, Button, Card, Typography, Checkbox, Alert } from 'antd';
 import { UserOutlined, LockOutlined, HomeOutlined } from '@ant-design/icons';
-import { useNavigate, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { APP_NAME } from '../../utils/constants';
+import { usePermission } from '../../hooks/usePermission';
+import { homePathFor } from '../../auth/permissions';
+import { canVisit } from '../../routes/navigation';
+import { APP_NAME, ROLES, ROLE_LABELS } from '../../utils/constants';
 
 const { Title, Text } = Typography;
+
+// Tài khoản server tạo sẵn khi chạy profile dev
+const DEMO_ACCOUNTS = [
+  { role: ROLES.ADMIN, username: 'admin1', password: 'admin123' },
+  { role: ROLES.SALE, username: 'sale1', password: 'sale123' },
+  { role: ROLES.ACCOUNTANT, username: 'accountant1', password: 'accountant123' },
+  { role: ROLES.WAREHOUSE, username: 'warehouse1', password: 'warehouse123' },
+];
 
 const Login = () => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const navigate = useNavigate();
   const location = useLocation();
   const { login, isAuthenticated } = useAuth();
 
-  // Lấy redirect URL từ state (nếu bị redirect từ protected route)
-  const from = location.state?.from?.pathname || '/dashboard';
+  const { role, can } = usePermission();
+  const from = location.state?.from?.pathname;
 
   // Hiển thị message nếu session expired
   const sessionExpired = location.state?.sessionExpired;
@@ -29,9 +39,9 @@ const Login = () => {
     }
   }, [error]);
 
-  // Nếu đã đăng nhập, redirect về trang trước đó hoặc dashboard
+  // Đăng nhập rồi: quay lại trang đang dở nếu vai trò này được vào, không thì về trang chủ
   if (isAuthenticated) {
-    return <Navigate to={from} replace />;
+    return <Navigate to={from && canVisit(can, from) ? from : homePathFor(role)} replace />;
   }
 
   // Xử lý submit form
@@ -45,9 +55,7 @@ const Login = () => {
         password: values.password
       });
 
-      if (result.success) {
-        navigate(from, { replace: true });
-      } else {
+      if (!result.success) {
         setError(result.error || 'Đăng nhập thất bại. Vui lòng thử lại.');
       }
     } catch (err) {
@@ -217,24 +225,14 @@ const Login = () => {
               <strong>🔧 Demo (Development only):</strong>
             </Text>
             <div style={{ fontSize: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span>Admin:</span>
-                <code style={{ background: '#e8e8e8', padding: '2px 6px', borderRadius: 4 }}>
-                  admin / admin123
-                </code>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span>Sale:</span>
-                <code style={{ background: '#e8e8e8', padding: '2px 6px', borderRadius: 4 }}>
-                  sale / sale123
-                </code>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Accountant:</span>
-                <code style={{ background: '#e8e8e8', padding: '2px 6px', borderRadius: 4 }}>
-                  accountant / acc123
-                </code>
-              </div>
+              {DEMO_ACCOUNTS.map(({ role, username, password }) => (
+                <div key={username} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>{ROLE_LABELS[role]}:</span>
+                  <code style={{ background: '#e8e8e8', padding: '2px 6px', borderRadius: 4 }}>
+                    {username} / {password}
+                  </code>
+                </div>
+              ))}
             </div>
           </div>
         )}

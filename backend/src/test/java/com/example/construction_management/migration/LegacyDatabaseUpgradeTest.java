@@ -54,6 +54,8 @@ class LegacyDatabaseUpgradeTest extends MySqlContainerTest {
 
             upgrade(database);
 
+            // V3 thêm vai trò WAREHOUSE; mọi bảng khác giữ nguyên số dòng
+            before.merge("roles", 1L, Long::sum);
             assertThat(database.rowCounts()).isEqualTo(before);
         }
 
@@ -73,7 +75,9 @@ class LegacyDatabaseUpgradeTest extends MySqlContainerTest {
 
             upgrade(database);
 
-            assertThat(allRows()).isEqualTo(before);
+            Map<String, List<Map<String, Object>>> after = allRows();
+            assertThat(after).containsOnlyKeys(before.keySet());
+            before.forEach((table, rows) -> assertThat(after.get(table)).as(table).containsAll(rows));
         }
 
         @Test

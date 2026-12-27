@@ -39,7 +39,6 @@ const Dashboard = () => {
       setRecentOrders(Array.isArray(ordersData) ? ordersData.slice(0, 5) : []);
       setOverdueTasks(Array.isArray(tasksRes.data || tasksRes) ? (tasksRes.data || tasksRes).slice(0, 5) : []);
     } catch (error) {
-      console.error('Dashboard error:', error);
       message.error(error.message || 'Không thể tải dữ liệu dashboard');
     } finally { setLoading(false); }
   };

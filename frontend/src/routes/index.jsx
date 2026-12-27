@@ -1,55 +1,97 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { MainLayout } from '../components/layout';
+import { Loading } from '../components/common';
+import { usePermission } from '../hooks/usePermission';
+import { homePathFor } from '../auth/permissions';
 import PrivateRoute from './PrivateRoute';
-import { ROLES } from '../utils/constants';
+import { APP_ROUTES } from './navigation';
 
-// Auth pages
-import { Login, ChangePassword } from '../pages/auth';
+// Mỗi màn tải riêng khi cần
+const Login = lazy(() => import('../pages/auth/Login'));
+const ChangePassword = lazy(() => import('../pages/auth/ChangePassword'));
+const Profile = lazy(() => import('../pages/profile/Profile'));
+const NotFound = lazy(() => import('../pages/NotFound'));
+const Unauthorized = lazy(() => import('../pages/Unauthorized'));
+const Dashboard = lazy(() => import('../pages/dashboard/Dashboard'));
+const UserList = lazy(() => import('../pages/users/UserList'));
+const CategoryList = lazy(() => import('../pages/categories/CategoryList'));
+const ProductList = lazy(() => import('../pages/products/ProductList'));
+const CustomerList = lazy(() => import('../pages/customers/CustomerList'));
+const OrderList = lazy(() => import('../pages/orders/OrderList'));
+const PaymentList = lazy(() => import('../pages/payments/PaymentList'));
+const SupplierList = lazy(() => import('../pages/suppliers/SupplierList'));
+const InventoryList = lazy(() => import('../pages/inventory/InventoryList'));
+const TransactionList = lazy(() => import('../pages/inventory/TransactionList'));
+const ForecastDashboard = lazy(() => import('../pages/forecast/ForecastDashboard'));
+const EmployeeList = lazy(() => import('../pages/employees/EmployeeList'));
+const SalaryList = lazy(() => import('../pages/salaries/SalaryList'));
+const TaskList = lazy(() => import('../pages/tasks/TaskList'));
+const MyTaskList = lazy(() => import('../pages/tasks/MyTaskList'));
+const ReportList = lazy(() => import('../pages/reports/ReportList'));
+const RevenueReport = lazy(() => import('../pages/reports/RevenueReport'));
+const DebtReport = lazy(() => import('../pages/reports/DebtReport'));
+const StockReport = lazy(() => import('../pages/reports/StockReport'));
+const KPIReport = lazy(() => import('../pages/reports/KPIReport'));
 
-// Main pages
-import { Dashboard } from '../pages/dashboard';
-import { Profile } from '../pages/profile';
-import { UserList } from '../pages/users';
-import { CategoryList } from '../pages/categories';
-import { ProductList } from '../pages/products';
-import { CustomerList } from '../pages/customers';
-import { OrderList } from '../pages/orders';
-import { PaymentList } from '../pages/payments';
-import { SupplierList } from '../pages/suppliers';
-import { InventoryList, TransactionList } from '../pages/inventory';
-import { EmployeeList } from '../pages/employees';
-import { SalaryList } from '../pages/salaries';
+// Đường dẫn trong navigation.jsx -> trang hiển thị
+const PAGES = {
+  dashboard: Dashboard,
+  users: UserList,
+  categories: CategoryList,
+  products: ProductList,
+  customers: CustomerList,
+  orders: OrderList,
+  warehouses: InventoryList,
+  'inventory-balance': InventoryList,
+  transactions: TransactionList,
+  forecast: ForecastDashboard,
+  suppliers: SupplierList,
+  employees: EmployeeList,
+  tasks: TaskList,
+  'my-tasks': MyTaskList,
+  payments: PaymentList,
+  salaries: SalaryList,
+  reports: ReportList,
+  'reports/revenue': RevenueReport,
+  'reports/orders': RevenueReport,
+  'reports/top-products': RevenueReport,
+  'reports/profit': RevenueReport,
+  'reports/debt': DebtReport,
+  'reports/payment': DebtReport,
+  'reports/stock': StockReport,
+  'reports/import-export': StockReport,
+  'reports/slow-moving': StockReport,
+  'reports/kpi': KPIReport,
+  'reports/salary': KPIReport,
+  'reports/commission': KPIReport,
+};
 
-import { ReportList, RevenueReport, DebtReport, StockReport, KPIReport } from '../pages/reports';
-import NotFound from '../pages/NotFound';
-import Unauthorized from '../pages/Unauthorized';
-import { TaskList, MyTaskList } from '../pages/tasks';
-import { ForecastDashboard } from '../pages/forecast';
+// Màn nằm ngoài MainLayout tự lo phần chờ tải
+const standalone = (element) => <Suspense fallback={<Loading fullScreen />}>{element}</Suspense>;
 
+const HomeRedirect = () => {
+  const { role } = usePermission();
+  return <Navigate to={homePathFor(role)} replace />;
+};
 
-// Placeholder components cho các pages chưa implement
-const ComingSoon = ({ title }) => (
-  <div style={{ 
-    display: 'flex', 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    minHeight: 400,
-    flexDirection: 'column'
-  }}>
-    <h2>{title}</h2>
-    <p>Tính năng đang được phát triển...</p>
-  </div>
-);
+const protectedRoute = ({ path, permission }) => {
+  const Page = PAGES[path];
+  return {
+    path,
+    element: (
+      <PrivateRoute permission={permission}>
+        <Page />
+      </PrivateRoute>
+    ),
+  };
+};
 
-// Router configuration
 const router = createBrowserRouter([
-  // Public routes
   {
     path: '/login',
-    element: <Login />
+    element: standalone(<Login />),
   },
-  
-  // Protected routes với layout
   {
     path: '/',
     element: (
@@ -58,271 +100,17 @@ const router = createBrowserRouter([
       </PrivateRoute>
     ),
     children: [
-      // Redirect root to dashboard
-      {
-        index: true,
-        element: <Navigate to="/dashboard" replace />
-      },
-      
-      // Dashboard - All roles
-      {
-        path: 'dashboard',
-        element: <Dashboard />
-      },
-      
-      // User Management - Admin only
-      {
-        path: 'users',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <UserList />
-          </PrivateRoute>
-        )
-      },
-      
-      // Categories - All can view
-      {
-        path: 'categories',
-        element: <CategoryList />
-      },
-      
-      // Products - All can view
-      {
-        path: 'products',
-        element: <ProductList />
-      },
-      
-      // Customers - All roles
-      {
-        path: 'customers',
-        element: <CustomerList />
-      },
-      
-      // Orders - All roles with different permissions
-      {
-        path: 'orders',
-        element: <OrderList />
-      },
-      
-      // Inventory - Admin only
-      {
-        path: 'warehouses',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <InventoryList />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'inventory-balance',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <InventoryList />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'transactions',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <TransactionList />
-          </PrivateRoute>
-        )
-      },
-      
-      // AI Forecast - Admin only
-      {
-        path: 'forecast',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <ForecastDashboard />
-          </PrivateRoute>
-        )
-      },
-
-      // Suppliers - Admin only
-      {
-        path: 'suppliers',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <SupplierList />
-          </PrivateRoute>
-        )
-      },
-      
-      // Employees - Admin only
-      {
-        path: 'employees',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <EmployeeList />
-          </PrivateRoute>
-        )
-      },
-      
-      // Tasks
-      {
-        path: 'tasks',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN]}>
-            <TaskList />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'my-tasks',
-        element: <MyTaskList />
-      },
-      
-      // Payments - Admin & Accountant
-      {
-        path: 'payments',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <PaymentList />
-          </PrivateRoute>
-        )
-      },
-      
-      // Salaries - Admin & Accountant
-      {
-        path: 'salaries',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <SalaryList />
-          </PrivateRoute>
-        )
-      },
-      
-      // Reports - Admin & Accountant
-      {
-        path: 'reports',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <ReportList />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/revenue',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <RevenueReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/debt',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <DebtReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/stock',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <StockReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/kpi',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <KPIReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/orders',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <RevenueReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/top-products',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <RevenueReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/payment',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <DebtReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/profit',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <RevenueReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/import-export',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <StockReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/slow-moving',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <StockReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/salary',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <KPIReport />
-          </PrivateRoute>
-        )
-      },
-      {
-        path: 'reports/commission',
-        element: (
-          <PrivateRoute allowedRoles={[ROLES.ADMIN, ROLES.ACCOUNTANT]}>
-            <KPIReport />
-          </PrivateRoute>
-        )
-      },
-      
-      // Profile - All roles
-      {
-        path: 'profile',
-        element: <Profile />
-      },
-      {
-        path: 'change-password',
-        element: <ChangePassword />
-      },
-      
-      // Unauthorized
-      {
-        path: 'unauthorized',
-        element: <Unauthorized />
-      }
-    ]
+      { index: true, element: <HomeRedirect /> },
+      ...APP_ROUTES.map(protectedRoute),
+      { path: 'profile', element: <Profile /> },
+      { path: 'change-password', element: <ChangePassword /> },
+      { path: 'unauthorized', element: <Unauthorized /> },
+    ],
   },
-  
-  // 404 Not Found
   {
     path: '*',
-    element: <NotFound />
-  }
+    element: standalone(<NotFound />),
+  },
 ]);
 
 export default router;

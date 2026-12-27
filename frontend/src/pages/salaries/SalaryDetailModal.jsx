@@ -1,5 +1,5 @@
 import { Modal, Descriptions, Tag, Space, Button, Typography, Divider, Card, Row, Col, Table } from 'antd';
-import { PrinterOutlined, DollarOutlined, CalendarOutlined, UserOutlined, CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { DollarOutlined, CalendarOutlined, UserOutlined, CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { formatCurrency } from '../../utils/formatters';
 
 const { Title, Text } = Typography;
@@ -51,7 +51,6 @@ const SalaryDetailModal = ({ visible, salary, onCancel }) => {
       onCancel={onCancel}
       width={700}
       footer={[
-        <Button key="print" icon={<PrinterOutlined />}>In phiếu lương</Button>,
         <Button key="close" type="primary" onClick={onCancel}>Đóng</Button>
       ]}
     >

@@ -16,6 +16,7 @@ public enum ErrorCode {
     INVALID_REQUEST(9007, "Invalid request", HttpStatus.BAD_REQUEST),
     BUSINESS_ERROR(6001, "Lỗi nghiệp vụ", HttpStatus.BAD_REQUEST),
     INVALID_PRICE(6003, "Giá không hợp lệ", HttpStatus.BAD_REQUEST),
+    METHOD_NOT_ALLOWED(4005, "Phương thức không được hỗ trợ", HttpStatus.METHOD_NOT_ALLOWED),
 
     // -------------------------------------------------------------------------
     // 1xxx: Lỗi Không Tìm Thấy (NOT_FOUND)
@@ -49,15 +50,19 @@ public enum ErrorCode {
     CUSTOMER_EMAIL_EXISTS(2005, "Email khách hàng đã tồn tại", HttpStatus.CONFLICT),
     CUSTOMER_PHONE_EXISTS(2006, "Số điện thoại khách hàng đã tồn tại", HttpStatus.CONFLICT),
     CATEGORY_NAME_EXISTS(2007, "Tên danh mục đã tồn tại", HttpStatus.CONFLICT),
+    ACCOUNT_IN_USE(2008, "Tài khoản đã có chứng từ hoặc công việc liên quan, hãy khóa tài khoản thay vì xóa", HttpStatus.CONFLICT),
+    DATA_CONFLICT(2009, "Dữ liệu trùng hoặc đang được dùng ở nơi khác", HttpStatus.CONFLICT),
 
     // -------------------------------------------------------------------------
     // 3xxx: Lỗi Xác Thực / Ủy Quyền (Authentication/Authorization)
     // -------------------------------------------------------------------------
     USER_UNAUTHENTICATED(3001, "Người dùng chưa xác thực (cần đăng nhập)", HttpStatus.UNAUTHORIZED),
     USER_UNAUTHORIZE(3002, "Người dùng không có quyền truy cập", HttpStatus.FORBIDDEN),
-    WRONG_PASSWORD(3003, "Mật khẩu không đúng", HttpStatus.UNAUTHORIZED),
-    NOT_MATHES_PASSWORD(3004, "Mật khẩu mới và mật khẩu xác nhận không khớp", HttpStatus.UNAUTHORIZED),
+    WRONG_PASSWORD(3003, "Mật khẩu không đúng", HttpStatus.BAD_REQUEST),
+    NOT_MATHES_PASSWORD(3004, "Mật khẩu mới và mật khẩu xác nhận không khớp", HttpStatus.BAD_REQUEST),
     INVALID_CREDENTIALS(3005, "Sai tên đăng nhập hoặc mật khẩu",HttpStatus.UNAUTHORIZED),
+    ACCOUNT_LOCKED(3006, "Tài khoản đã bị khóa", HttpStatus.FORBIDDEN),
+    LAST_ADMIN(3007, "Không thể hạ quyền ADMIN cuối cùng", HttpStatus.CONFLICT),
 
     // -------------------------------------------------------------------------
     // 4xxx: Lỗi Yêu Cầu Dữ Liệu Không Hợp Lệ (Validation/Bad Request)

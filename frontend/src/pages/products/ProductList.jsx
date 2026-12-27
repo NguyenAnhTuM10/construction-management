@@ -14,6 +14,7 @@ import { formatCurrency } from '../../utils/formatters';
 import ProductFormModal from './ProductFormModal';
 import productApi from '../../api/productApi';
 import categoryApi from '../../api/categoryApi';
+import { usePermission } from '../../hooks/usePermission';
 
 const ProductList = () => {
   const [loading, setLoading] = useState(true);
@@ -24,6 +25,8 @@ const ProductList = () => {
   const [filterStock, setFilterStock] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const { can } = usePermission();
+  const canManage = can('products.manage');
 
   useEffect(() => {
     fetchData();
@@ -53,7 +56,6 @@ const ProductList = () => {
       setProducts(productsWithCategory);
       setCategories(Array.isArray(categoriesData) ? categoriesData : []);
     } catch (error) {
-      console.error('Fetch error:', error);
       message.error(error.message || 'Không thể tải dữ liệu sản phẩm');
     } finally {
       setLoading(false);
@@ -213,7 +215,7 @@ const ProductList = () => {
       },
       sorter: (a, b) => a.stock - b.stock
     },
-    {
+    canManage && {
       title: 'Thao tác',
       key: 'actions',
       width: 100,
@@ -247,7 +249,7 @@ const ProductList = () => {
         </Space>
       )
     }
-  ];
+  ].filter(Boolean);
 
   if (loading) {
     return <Loading tip="Đang tải sản phẩm..." />;
@@ -267,13 +269,11 @@ const ProductList = () => {
             <Button icon={<ReloadOutlined />} onClick={fetchData}>
               Làm mới
             </Button>
-            <Button 
-              type="primary" 
-              icon={<PlusOutlined />}
-              onClick={handleCreate}
-            >
-              Thêm sản phẩm
-            </Button>
+            {canManage && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
+                Thêm sản phẩm
+              </Button>
+            )}
           </Space>
         }
       />
@@ -384,16 +384,18 @@ const ProductList = () => {
       </Card>
 
       {/* Modal Create/Edit */}
-      <ProductFormModal
-        visible={modalVisible}
-        product={editingProduct}
-        categories={categories}
-        onCancel={() => {
-          setModalVisible(false);
-          setEditingProduct(null);
-        }}
-        onSuccess={handleFormSuccess}
-      />
+      {canManage && (
+        <ProductFormModal
+          visible={modalVisible}
+          product={editingProduct}
+          categories={categories}
+          onCancel={() => {
+            setModalVisible(false);
+            setEditingProduct(null);
+          }}
+          onSuccess={handleFormSuccess}
+        />
+      )}
     </div>
   );
 };

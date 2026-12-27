@@ -1,0 +1,1 @@
+{"success":true,"code":1000,"message":"Personal info retrieved successfully","data":{"id":1,"username":"admin","email":"an.nguyen@construction.vn","role":"ADMIN","employeeId":1,"employeeName":"Nguyễn Văn An","departmentName":"Nhân Sự & Hành Chính","locked":null}}

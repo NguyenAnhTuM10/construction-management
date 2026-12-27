@@ -1,19 +1,18 @@
 package com.example.construction_management.service;
 
+import com.example.construction_management.identity.application.CurrentAccountService;
 import com.example.construction_management.dto.request.SalaryRequest;
 import com.example.construction_management.dto.response.SalaryResponse;
 import com.example.construction_management.entity.Employee;
 import com.example.construction_management.entity.Salary;
-import com.example.construction_management.entity.User;
+import com.example.construction_management.identity.domain.User;
 import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
 import com.example.construction_management.mapper.SalaryMapper;
 import com.example.construction_management.repository.EmployeeRepository;
 import com.example.construction_management.repository.SalaryRepository;
-import com.example.construction_management.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +28,7 @@ public class SalaryService {
 
     private final SalaryRepository salaryRepository;
     private final EmployeeRepository employeeRepository;
-    private final UserRepository userRepository;
+    private final CurrentAccountService currentAccount;
     private final SalaryMapper salaryMapper;
 
     // Hệ số tăng ca mặc định
@@ -85,8 +84,7 @@ public class SalaryService {
         }
 
         // Lấy user hiện tại
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User currentUser = userRepository.findByUsername(username).orElse(null);
+        User currentUser = currentAccount.require();
 
         // Tính lương tăng ca
         BigDecimal overtimePay = calculateOvertimePay(

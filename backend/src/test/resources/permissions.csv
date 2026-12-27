@@ -1,0 +1,124 @@
+# Bảng quyền đã duyệt (BR-Q2). Method, đường dẫn, vai trò được gọi. PUBLIC: không cần đăng nhập.
+PUT,/admin/role,ADMIN
+GET,/admin/users,ADMIN
+DELETE,/admin/users/{id},ADMIN
+GET,/admin/users/{id},ADMIN
+PATCH,/admin/users/{id}/lock,ADMIN
+POST,/admin/users/{id}/reset-password,ADMIN
+POST,/auth/login,PUBLIC
+POST,/auth/logout,PUBLIC
+GET,/auth/me,ADMIN SALE ACCOUNTANT WAREHOUSE USER
+POST,/auth/refresh,PUBLIC
+POST,/auth/register,ADMIN
+GET,/categories,ADMIN SALE ACCOUNTANT WAREHOUSE
+POST,/categories,ADMIN
+DELETE,/categories/{id},ADMIN
+GET,/categories/{id},ADMIN SALE ACCOUNTANT WAREHOUSE
+PUT,/categories/{id},ADMIN
+GET,/customers,ADMIN SALE ACCOUNTANT
+POST,/customers,ADMIN SALE
+DELETE,/customers/{id},ADMIN
+GET,/customers/{id},ADMIN SALE ACCOUNTANT
+PUT,/customers/{id},ADMIN SALE
+GET,/dashboard/summary,ADMIN
+GET,/departments,ADMIN ACCOUNTANT
+POST,/departments,ADMIN
+DELETE,/departments/{id},ADMIN
+GET,/departments/{id},ADMIN ACCOUNTANT
+PUT,/departments/{id},ADMIN
+GET,/employees,ADMIN SALE ACCOUNTANT
+POST,/employees,ADMIN
+GET,/employees/without-account,ADMIN
+DELETE,/employees/{employeeId},ADMIN
+GET,/employees/{employeeId},ADMIN SALE ACCOUNTANT
+PUT,/employees/{employeeId},ADMIN
+GET,/forecast/latest,ADMIN WAREHOUSE
+GET,/forecast/product/{productId},ADMIN WAREHOUSE
+GET,/forecast/product/{productId}/history,ADMIN WAREHOUSE
+POST,/forecast/trigger,ADMIN
+GET,/inventory/balances,ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/inventory/balances/low-stock,ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/inventory/balances/product/{productId},ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/inventory/balances/warehouse/{warehouseId},ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/inventory/balances/warehouse/{warehouseId}/product/{productId},ADMIN SALE ACCOUNTANT WAREHOUSE
+POST,/inventory/sync/all,ADMIN WAREHOUSE
+GET,/inventory/sync/check,ADMIN WAREHOUSE
+POST,/inventory/sync/product/{productId},ADMIN WAREHOUSE
+GET,/inventory/sync/product/{productId}/total,ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/inventory/transactions,ADMIN WAREHOUSE
+POST,/inventory/transactions,ADMIN WAREHOUSE
+GET,/inventory/transactions/date-range,ADMIN WAREHOUSE
+GET,/inventory/transactions/status/{status},ADMIN WAREHOUSE
+GET,/inventory/transactions/type/{type},ADMIN WAREHOUSE
+GET,/inventory/transactions/warehouse/{warehouseId},ADMIN WAREHOUSE
+DELETE,/inventory/transactions/{id},ADMIN WAREHOUSE
+GET,/inventory/transactions/{id},ADMIN WAREHOUSE
+POST,/inventory/transactions/{id}/cancel,ADMIN WAREHOUSE
+POST,/inventory/transactions/{id}/complete,ADMIN WAREHOUSE
+GET,/orders,ADMIN SALE ACCOUNTANT WAREHOUSE
+POST,/orders,ADMIN SALE
+GET,/orders/customer/{customerId},ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/orders/date-range,ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/orders/employee/{employeeId},ADMIN SALE ACCOUNTANT WAREHOUSE
+GET,/orders/status/{status},ADMIN SALE ACCOUNTANT WAREHOUSE
+DELETE,/orders/{id},ADMIN
+GET,/orders/{id},ADMIN SALE ACCOUNTANT WAREHOUSE
+PUT,/orders/{id},ADMIN SALE
+POST,/orders/{id}/cancel,ADMIN SALE
+PATCH,/orders/{id}/status,ADMIN
+GET,/payments,ADMIN ACCOUNTANT
+POST,/payments,ADMIN ACCOUNTANT
+GET,/payments/customer/{customerId},ADMIN SALE ACCOUNTANT
+GET,/payments/date-range,ADMIN ACCOUNTANT
+GET,/payments/order/{orderId},ADMIN SALE ACCOUNTANT
+DELETE,/payments/{id},ADMIN
+GET,/payments/{id},ADMIN ACCOUNTANT
+GET,/products,ADMIN SALE ACCOUNTANT WAREHOUSE
+POST,/products,ADMIN
+DELETE,/products/{id},ADMIN
+GET,/products/{id},ADMIN SALE ACCOUNTANT WAREHOUSE
+PUT,/products/{id},ADMIN
+GET,/reports/debt/customers,ADMIN ACCOUNTANT
+GET,/reports/debt/overdue,ADMIN ACCOUNTANT
+GET,/reports/inventory/by-warehouse,ADMIN ACCOUNTANT WAREHOUSE
+GET,/reports/inventory/summary,ADMIN ACCOUNTANT WAREHOUSE
+GET,/reports/revenue,ADMIN ACCOUNTANT
+GET,/reports/revenue/by-customer,ADMIN ACCOUNTANT
+GET,/reports/revenue/by-employee,ADMIN ACCOUNTANT
+GET,/reports/revenue/by-product,ADMIN ACCOUNTANT
+GET,/reports/revenue/monthly,ADMIN ACCOUNTANT
+GET,/salaries,ADMIN ACCOUNTANT
+POST,/salaries,ADMIN ACCOUNTANT
+GET,/salaries/employee/{employeeId},ADMIN ACCOUNTANT
+GET,/salaries/period,ADMIN ACCOUNTANT
+DELETE,/salaries/{id},ADMIN ACCOUNTANT
+GET,/salaries/{id},ADMIN ACCOUNTANT
+PUT,/salaries/{id},ADMIN ACCOUNTANT
+PATCH,/salaries/{id}/pay,ADMIN ACCOUNTANT
+GET,/suppliers,ADMIN WAREHOUSE
+POST,/suppliers,ADMIN WAREHOUSE
+DELETE,/suppliers/{id},ADMIN WAREHOUSE
+GET,/suppliers/{id},ADMIN WAREHOUSE
+PUT,/suppliers/{id},ADMIN WAREHOUSE
+GET,/tasks,ADMIN
+POST,/tasks,ADMIN
+GET,/tasks/employee/{employeeId},ADMIN
+GET,/tasks/my-tasks,ADMIN SALE ACCOUNTANT WAREHOUSE USER
+GET,/tasks/my-tasks/status/{status},ADMIN SALE ACCOUNTANT WAREHOUSE USER
+GET,/tasks/overdue,ADMIN
+GET,/tasks/status/{status},ADMIN
+GET,/tasks/upcoming,ADMIN
+DELETE,/tasks/{id},ADMIN
+GET,/tasks/{id},ADMIN SALE ACCOUNTANT WAREHOUSE USER
+PUT,/tasks/{id},ADMIN
+POST,/tasks/{id}/start,ADMIN SALE ACCOUNTANT WAREHOUSE USER
+PATCH,/tasks/{id}/status,ADMIN
+POST,/tasks/{id}/submit-result,ADMIN SALE ACCOUNTANT WAREHOUSE USER
+GET,/user/me,ADMIN SALE ACCOUNTANT WAREHOUSE USER
+PUT,/user/me,ADMIN SALE ACCOUNTANT WAREHOUSE USER
+POST,/user/me/change-password,ADMIN SALE ACCOUNTANT WAREHOUSE USER
+GET,/warehouses,ADMIN SALE ACCOUNTANT WAREHOUSE
+POST,/warehouses,ADMIN WAREHOUSE
+DELETE,/warehouses/{id},ADMIN WAREHOUSE
+GET,/warehouses/{id},ADMIN SALE ACCOUNTANT WAREHOUSE
+PUT,/warehouses/{id},ADMIN WAREHOUSE

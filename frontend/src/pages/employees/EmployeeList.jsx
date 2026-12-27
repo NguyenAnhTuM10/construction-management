@@ -6,6 +6,8 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 import EmployeeFormModal from './EmployeeFormModal';
 import employeeApi from '../../api/employeeApi';
 import departmentApi from '../../api/departmentApi';
+import { usePermission } from '../../hooks/usePermission';
+import { loadIf } from '../../utils/loadIf';
 
 const EmployeeList = () => {
   const [loading, setLoading] = useState(true);
@@ -14,13 +16,15 @@ const EmployeeList = () => {
   const [searchText, setSearchText] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
+  const { can } = usePermission();
+  const canManage = can('employees.manage');
 
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [empRes, deptRes] = await Promise.all([employeeApi.getAll(), departmentApi.getAll()]);
+      const [empRes, deptRes] = await Promise.all([employeeApi.getAll(), loadIf(canManage, departmentApi.getAll)]);
       setEmployees(Array.isArray(empRes.data || empRes) ? (empRes.data || empRes) : []);
       setDepartments(Array.isArray(deptRes.data || deptRes) ? (deptRes.data || deptRes) : []);
     } catch (error) {
@@ -59,9 +63,10 @@ const EmployeeList = () => {
     (e.phone || '').includes(searchText)
   );
 
+  const hasSalaries = employees.some(e => e.baseSalary != null);
   const stats = {
     total: employees.length,
-    totalSalary: employees.reduce((sum, e) => sum + (e.salary || 0), 0)
+    totalSalary: employees.reduce((sum, e) => sum + (e.baseSalary || 0), 0)
   };
 
   const columns = [
@@ -74,9 +79,9 @@ const EmployeeList = () => {
       )
     },
     { title: 'Phòng ban', dataIndex: 'departmentName', key: 'departmentName', width: 150, render: (dept) => <Tag color="blue">{dept || '-'}</Tag> },
-    { title: 'Lương cơ bản', dataIndex: 'salary', key: 'salary', width: 140, align: 'right', render: (s) => formatCurrency(s || 0) },
-    { title: 'Ngày vào làm', dataIndex: 'hireDate', key: 'hireDate', width: 120, render: (d) => formatDate(d) },
-    { title: 'Thao tác', key: 'actions', width: 100,
+    { title: 'Lương cơ bản', dataIndex: 'baseSalary', key: 'baseSalary', width: 140, align: 'right', render: (s) => (s == null ? '-' : formatCurrency(s)) },
+    { title: 'Ngày vào làm', dataIndex: 'startDate', key: 'startDate', width: 120, render: (d) => formatDate(d) },
+    canManage && { title: 'Thao tác', key: 'actions', width: 100,
       render: (_, record) => (
         <Space size="small">
           <Tooltip title="Sửa"><Button type="text" icon={<EditOutlined />} onClick={() => handleEdit(record)} /></Tooltip>
@@ -84,22 +89,22 @@ const EmployeeList = () => {
         </Space>
       )
     }
-  ];
+  ].filter(Boolean);
 
   if (loading) return <Loading tip="Đang tải danh sách nhân viên..." />;
 
   return (
     <div>
       <PageHeader title="Quản lý nhân viên" subtitle="Quản lý thông tin nhân viên" breadcrumbs={[{ title: 'Nhân sự' }, { title: 'Nhân viên' }]}
-        extra={<Space><Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button><Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>Thêm nhân viên</Button></Space>}
+        extra={<Space><Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>{canManage && <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>Thêm nhân viên</Button>}</Space>}
       />
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={12} sm={8}><Card size="small" hoverable><Statistic title="Tổng nhân viên" value={stats.total} prefix={<TeamOutlined />} valueStyle={{ color: '#1890ff' }} /></Card></Col>
-        <Col xs={12} sm={8}><Card size="small" hoverable><Statistic title="Tổng lương" value={stats.totalSalary} formatter={(v) => formatCurrency(v)} valueStyle={{ color: '#52c41a' }} /></Card></Col>
+        <Col xs={12} sm={8}><Card size="small" hoverable><Statistic title="Tổng lương" value={stats.totalSalary} formatter={(v) => (hasSalaries ? formatCurrency(v) : '-')} valueStyle={{ color: '#52c41a' }} /></Card></Col>
       </Row>
       <Card style={{ marginBottom: 16 }}><Input.Search placeholder="Tìm theo tên, SĐT..." prefix={<SearchOutlined />} value={searchText} onChange={(e) => setSearchText(e.target.value)} style={{ width: 300 }} allowClear /></Card>
       <Card><Table columns={columns} dataSource={filteredEmployees} rowKey="id" pagination={{ pageSize: 10, showTotal: (t) => `Tổng ${t} nhân viên` }} /></Card>
-      <EmployeeFormModal visible={modalVisible} employee={editingEmployee} departments={departments} onCancel={() => setModalVisible(false)} onSuccess={handleFormSuccess} />
+      {canManage && <EmployeeFormModal visible={modalVisible} employee={editingEmployee} departments={departments} onCancel={() => setModalVisible(false)} onSuccess={handleFormSuccess} />}
     </div>
   );
 };
