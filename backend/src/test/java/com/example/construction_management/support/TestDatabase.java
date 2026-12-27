@@ -13,6 +13,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.testcontainers.containers.MySQLContainer;
 
 import javax.sql.DataSource;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,14 +68,23 @@ public final class TestDatabase {
 
     /** Khởi động cả ứng dụng trên database này, ở cổng ngẫu nhiên. Người gọi phải đóng context. */
     public ConfigurableApplicationContext startApplication(MySQLContainer<?> mysql) {
+        return run(mysql, "--spring.profiles.active=dev");
+    }
+
+    /**
+     * Khởi động ứng dụng với đúng các tham số đã cho. Không truyền profile thì là môi trường không phải dev.
+     * Người gọi phải đóng context.
+     */
+    public ConfigurableApplicationContext run(MySQLContainer<?> mysql, String... arguments) {
         // Chỉ đè datasource: ddl-auto và flyway phải lấy từ cấu hình thật của ứng dụng.
+        List<String> all = new ArrayList<>(List.of("--server.port=0",
+                "--spring.datasource.url=" + jdbcUrl(mysql),
+                "--spring.datasource.username=" + mysql.getUsername(),
+                "--spring.datasource.password=" + mysql.getPassword()));
+        all.addAll(List.of(arguments));
         return new SpringApplicationBuilder(ConstructionManagementApplication.class)
                 .web(WebApplicationType.SERVLET)
-                .run("--server.port=0",
-                        "--spring.profiles.active=dev",
-                        "--spring.datasource.url=" + jdbcUrl(mysql),
-                        "--spring.datasource.username=" + mysql.getUsername(),
-                        "--spring.datasource.password=" + mysql.getPassword());
+                .run(all.toArray(String[]::new));
     }
 
     public void execute(String sql) {

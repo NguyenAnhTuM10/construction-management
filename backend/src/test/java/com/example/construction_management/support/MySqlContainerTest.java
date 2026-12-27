@@ -23,6 +23,8 @@ public abstract class MySqlContainerTest {
             .withUsername("root")
             .withPassword("test")
             .withUrlParam("serverTimezone", "UTC")
+            // Database của test bỏ đi sau mỗi lượt, nên không cần ghi bền: migration và test chạy nhanh hơn
+            .withCommand("--skip-log-bin", "--innodb-flush-log-at-trx-commit=0", "--innodb-doublewrite=0")
             .withTmpFs(Map.of("/var/lib/mysql", "rw"));
 
     static {
