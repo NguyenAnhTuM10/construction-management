@@ -6,13 +6,16 @@ import com.example.construction_management.enums.TaskPriority;
 import com.example.construction_management.enums.TaskStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 
+/** Chỉ ghi cột đã đổi: nộp kết quả đúng lúc ADMIN chuyển việc thì việc không quay về người cũ. */
 @Entity
+@DynamicUpdate
 @Table(name = "tasks")
 @Getter
 @Setter

@@ -1,13 +1,14 @@
 package com.example.construction_management.identity.domain;
 
 import com.example.construction_management.entity.Employee;
-
-
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
+/** Chỉ ghi cột đã đổi: người dùng đổi mật khẩu đúng lúc ADMIN khóa tài khoản thì lệnh khóa không bị ghi đè. */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 @Getter
 @Setter
@@ -22,6 +23,7 @@ public class User {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
+    @JsonIgnore
     @Column(nullable = false)
     private String password;
 

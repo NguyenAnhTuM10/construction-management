@@ -38,16 +38,17 @@ class ArchitectureTest {
             .should().dependOnClassesThat().haveSimpleNameEndingWith("Repository");
 
     @ArchTest
-    static final ArchRule controllersNeverReturnTheUserEntity = methods()
+    static final ArchRule controllersNeverReturnEntitiesHoldingPersonalData = methods()
             .that().areDeclaredInClassesThat().areAnnotatedWith(RestController.class)
-            .should(new ArchCondition<JavaMethod>("không trả entity User, kể cả trong generic") {
+            .should(new ArchCondition<JavaMethod>("không trả entity có dữ liệu cá nhân, kể cả trong generic") {
                 @Override
                 public void check(JavaMethod method, ConditionEvents events) {
-                    boolean returnsUser = method.getReturnType().getAllInvolvedRawTypes().stream()
+                    boolean returnsPersonalData = method.getReturnType().getAllInvolvedRawTypes().stream()
                             .map(JavaClass::getName)
-                            .anyMatch(name -> name.equals(ROOT + ".identity.domain.User"));
-                    if (returnsUser) {
-                        events.add(SimpleConditionEvent.violated(method, method.getFullName() + " trả User"));
+                            .anyMatch(name -> name.startsWith(ROOT + ".identity.domain.")
+                                    || name.equals(ROOT + ".entity.Employee") || name.equals(ROOT + ".entity.Salary"));
+                    if (returnsPersonalData) {
+                        events.add(SimpleConditionEvent.violated(method, method.getFullName() + " trả entity có dữ liệu cá nhân"));
                     }
                 }
             });
