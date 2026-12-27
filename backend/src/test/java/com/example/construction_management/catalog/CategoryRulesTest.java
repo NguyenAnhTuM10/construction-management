@@ -63,7 +63,7 @@ class CategoryRulesTest extends ApiTest {
 
         Reply reply = assertRefused(HttpMethod.DELETE, "/categories/" + category, null, 409);
 
-        assertThat(reply.json().path("message").asText()).containsIgnoringCase("sản phẩm");
+        assertThat(reply.json().path("message").asString()).containsIgnoringCase("sản phẩm");
     }
 
     @Test

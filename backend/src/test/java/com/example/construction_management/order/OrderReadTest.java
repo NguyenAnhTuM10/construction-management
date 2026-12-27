@@ -2,7 +2,7 @@ package com.example.construction_management.order;
 
 import com.example.construction_management.support.ApiTest;
 import com.example.construction_management.support.Reply;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -100,9 +100,9 @@ class OrderReadTest extends ApiTest {
         assertThat(reply.status()).as(reply.toString()).isEqualTo(200);
         JsonNode item = reply.data().path("items").path(0);
         assertThat(item.path("productId").asLong()).isEqualTo(product);
-        assertThat(item.path("productCode").asText())
+        assertThat(item.path("productCode").asString())
                 .isEqualTo(text("SELECT code FROM products WHERE id = ?", product));
-        assertThat(item.path("productName").asText())
+        assertThat(item.path("productName").asString())
                 .isEqualTo(text("SELECT name FROM products WHERE id = ?", product));
     }
 

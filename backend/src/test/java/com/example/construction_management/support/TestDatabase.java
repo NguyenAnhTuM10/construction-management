@@ -10,7 +10,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 import javax.sql.DataSource;
 import java.util.ArrayList;
@@ -37,7 +37,7 @@ public final class TestDatabase {
     }
 
     /** Database trống, chưa có bảng nào. */
-    public static TestDatabase empty(MySQLContainer<?> mysql) {
+    public static TestDatabase empty(MySQLContainer mysql) {
         String name = "t_" + UUID.randomUUID().toString().replace("-", "");
         new JdbcTemplate(connect(mysql, mysql.getJdbcUrl()))
                 .execute("CREATE DATABASE " + name + " CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
@@ -45,14 +45,14 @@ public final class TestDatabase {
     }
 
     /** Database của bản cũ: nạp {@code legacy/schema-1fc6222.sql}, chưa có dữ liệu. */
-    public static TestDatabase legacy(MySQLContainer<?> mysql) {
+    public static TestDatabase legacy(MySQLContainer mysql) {
         TestDatabase database = empty(mysql);
         database.runScript(new ClassPathResource("legacy/schema-1fc6222.sql"));
         return database;
     }
 
     /** Database của bản cũ, có dữ liệu mẫu: nạp thêm {@code legacy/seed-1fc6222.sql}. */
-    public static TestDatabase legacyWithData(MySQLContainer<?> mysql) {
+    public static TestDatabase legacyWithData(MySQLContainer mysql) {
         TestDatabase database = legacy(mysql);
         database.runScript(new ClassPathResource("legacy/seed-1fc6222.sql"));
         return database;
@@ -67,7 +67,7 @@ public final class TestDatabase {
     }
 
     /** Khởi động cả ứng dụng trên database này, ở cổng ngẫu nhiên. Người gọi phải đóng context. */
-    public ConfigurableApplicationContext startApplication(MySQLContainer<?> mysql) {
+    public ConfigurableApplicationContext startApplication(MySQLContainer mysql) {
         return run(mysql, "--spring.profiles.active=dev");
     }
 
@@ -75,7 +75,7 @@ public final class TestDatabase {
      * Khởi động ứng dụng với đúng các tham số đã cho. Không truyền profile thì là môi trường không phải dev.
      * Người gọi phải đóng context.
      */
-    public ConfigurableApplicationContext run(MySQLContainer<?> mysql, String... arguments) {
+    public ConfigurableApplicationContext run(MySQLContainer mysql, String... arguments) {
         // Chỉ đè datasource: ddl-auto và flyway phải lấy từ cấu hình thật của ứng dụng.
         List<String> all = new ArrayList<>(List.of("--server.port=0",
                 "--spring.datasource.url=" + jdbcUrl(mysql),
@@ -158,7 +158,7 @@ public final class TestDatabase {
                 .toList();
     }
 
-    public String jdbcUrl(MySQLContainer<?> mysql) {
+    public String jdbcUrl(MySQLContainer mysql) {
         return urlOf(mysql, name);
     }
 
@@ -170,11 +170,11 @@ public final class TestDatabase {
         return dataSource;
     }
 
-    private static String urlOf(MySQLContainer<?> mysql, String database) {
+    private static String urlOf(MySQLContainer mysql, String database) {
         return mysql.getJdbcUrl().replace("/" + mysql.getDatabaseName() + "?", "/" + database + "?");
     }
 
-    private static DataSource connect(MySQLContainer<?> mysql, String url) {
+    private static DataSource connect(MySQLContainer mysql, String url) {
         return new DriverManagerDataSource(url, mysql.getUsername(), mysql.getPassword());
     }
 }

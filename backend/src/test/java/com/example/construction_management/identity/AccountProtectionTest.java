@@ -138,7 +138,7 @@ class AccountProtectionTest extends ApiTest {
         Reply reply = api.delete("/admin/users/" + author.id(), tokenFor("ADMIN"));
 
         assertThat(reply.status()).as(reply.toString()).isEqualTo(409);
-        assertThat(reply.json().path("message").asText()).containsIgnoringCase("khóa");
+        assertThat(reply.json().path("message").asString()).containsIgnoringCase("khóa");
         assertThat(roleOf(author.id())).as("tài khoản còn nguyên").isEqualTo("USER");
     }
 }

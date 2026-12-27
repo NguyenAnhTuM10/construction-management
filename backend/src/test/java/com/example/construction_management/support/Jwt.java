@@ -1,14 +1,12 @@
 package com.example.construction_management.support;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import javax.crypto.SecretKey;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Date;
@@ -30,14 +28,10 @@ public final class Jwt {
     }
 
     public static Jwt of(String realToken, String secret) {
-        try {
-            byte[] payload = Base64.getUrlDecoder().decode(realToken.split("\\.")[1]);
-            Map<String, Object> claims = new ObjectMapper().readValue(payload, new TypeReference<>() {
-            });
-            return new Jwt(claims, keyThatVerifies(realToken, secret));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        byte[] payload = Base64.getUrlDecoder().decode(realToken.split("\\.")[1]);
+        Map<String, Object> claims = new JsonMapper().readValue(payload, new TypeReference<>() {
+        });
+        return new Jwt(claims, keyThatVerifies(realToken, secret));
     }
 
     /** Cùng claim, ký đúng khóa, còn hạn: phải được chấp nhận. Dùng làm đối chứng. */

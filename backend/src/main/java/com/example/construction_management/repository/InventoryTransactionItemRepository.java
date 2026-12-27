@@ -14,7 +14,7 @@ public interface InventoryTransactionItemRepository extends JpaRepository<Invent
 
     /**
      * Lấy tổng số lượng xuất kho theo ngày cho một sản phẩm.
-     * Trả về Object[]{java.sql.Date, Long} — cần cast trong service.
+     * Trả về Object[]{java.time.LocalDate, Long} — cần cast trong service.
      */
     @Query(value = """
             SELECT DATE(t.transaction_date) AS day, SUM(ti.quantity) AS total_qty

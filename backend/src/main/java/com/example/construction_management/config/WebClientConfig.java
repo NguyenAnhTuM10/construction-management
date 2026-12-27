@@ -12,8 +12,8 @@ public class WebClientConfig {
     private String aiServiceBaseUrl;
 
     @Bean
-    public WebClient aiServiceWebClient() {
-        return WebClient.builder()
+    public WebClient aiServiceWebClient(WebClient.Builder builder) {
+        return builder
                 .baseUrl(aiServiceBaseUrl)
                 // Tăng giới hạn memory buffer vì payload có thể lớn khi forecast nhiều sản phẩm
                 .codecs(config -> config.defaultCodecs().maxInMemorySize(10 * 1024 * 1024))

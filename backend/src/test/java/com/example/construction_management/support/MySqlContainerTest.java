@@ -1,10 +1,10 @@
 package com.example.construction_management.support;
 
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 import java.util.Map;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 public abstract class MySqlContainerTest {
 
     @ServiceConnection
-    protected static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8")
+    protected static final MySQLContainer MYSQL = new MySQLContainer("mysql:8")
             .withDatabaseName("construction_db")
             .withUsername("root")
             .withPassword("test")

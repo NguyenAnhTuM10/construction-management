@@ -4,11 +4,11 @@ import com.example.construction_management.support.MySqlContainerTest;
 import com.example.construction_management.support.Reply;
 import com.example.construction_management.support.RunningApplication;
 import com.example.construction_management.support.TestDatabase;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -61,14 +61,14 @@ class ExistingDatabaseTest extends MySqlContainerTest {
             assertThat(database.value("SELECT COUNT(*) FROM roles WHERE name = 'WAREHOUSE_MANAGER'", Long.class))
                     .isZero();
             String keeper = application.api().login("phuong.nguyen", PASSWORD).access();
-            assertThat(application.api().get("/auth/me", keeper).data().path("role").asText()).isEqualTo("WAREHOUSE");
+            assertThat(application.api().get("/auth/me", keeper).data().path("role").asString()).isEqualTo("WAREHOUSE");
             assertThat(application.api().get("/suppliers", keeper).status()).isEqualTo(200);
 
             for (String username : List.of("giang.tran", "khai.phan")) {
                 Reply login = application.api().loginReply(username, PASSWORD);
                 assertThat(login.status()).as("%s: %s", username, login).isIn(200, 401, 403);
                 if (login.status() == 200) {
-                    String token = login.data().path("accessToken").asText();
+                    String token = login.data().path("accessToken").asString();
                     for (String path : List.of("/orders", "/products", "/customers", "/inventory/balances")) {
                         assertThat(application.api().get(path, token).status()).as("%s %s", username, path)
                                 .isIn(401, 403);
@@ -81,7 +81,7 @@ class ExistingDatabaseTest extends MySqlContainerTest {
     @Test
     void adminGetsTheSameJsonAsBeforeCharacterForCharacter() throws IOException {
         TestDatabase database = TestDatabase.legacyWithData(MYSQL);
-        Map<?, ?> samples = new ObjectMapper()
+        Map<?, ?> samples = new JsonMapper()
                 .readValue(new ClassPathResource("api-1fc6222/index.json").getInputStream(), Map.class);
         assertThat(samples).isNotEmpty();
 

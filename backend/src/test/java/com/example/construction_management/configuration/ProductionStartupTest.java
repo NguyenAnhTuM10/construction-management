@@ -42,7 +42,7 @@ class ProductionStartupTest extends MySqlContainerTest {
 
         try (RunningApplication application = start(database, first)) {
             String token = application.api().login("quantri", "Dung-8kt").access();
-            assertThat(application.api().get("/auth/me", token).data().path("role").asText()).isEqualTo("ADMIN");
+            assertThat(application.api().get("/auth/me", token).data().path("role").asString()).isEqualTo("ADMIN");
         }
         assertThat(database.value("SELECT email FROM users WHERE username = 'quantri'", String.class))
                 .isEqualTo("quantri@localhost");

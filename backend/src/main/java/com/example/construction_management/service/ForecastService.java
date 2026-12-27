@@ -9,15 +9,14 @@ import com.example.construction_management.enums.StockoutRisk;
 import com.example.construction_management.repository.ForecastPredictionRepository;
 import com.example.construction_management.repository.InventoryTransactionItemRepository;
 import com.example.construction_management.repository.ProductRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.sql.Date;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -33,7 +32,7 @@ public class ForecastService {
     private final ForecastPredictionRepository forecastPredictionRepository;
     private final InventoryTransactionItemRepository transactionItemRepository;
     private final ProductRepository productRepository;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     /**
      * Chạy toàn bộ pipeline forecast:
@@ -117,7 +116,7 @@ public class ForecastService {
 
         List<AiForecastRequestDTO.DailyData> dailyHistory = rawRows.stream()
                 .map(row -> AiForecastRequestDTO.DailyData.builder()
-                        .date(((Date) row[0]).toLocalDate())
+                        .date((LocalDate) row[0])
                         .quantityOut(((Number) row[1]).intValue())
                         .quantityIn(0)
                         .build())
@@ -151,8 +150,8 @@ public class ForecastService {
 
         String dailyJson;
         try {
-            dailyJson = objectMapper.writeValueAsString(result.getDailyForecast());
-        } catch (JsonProcessingException e) {
+            dailyJson = jsonMapper.writeValueAsString(result.getDailyForecast());
+        } catch (JacksonException e) {
             dailyJson = "[]";
         }
 
@@ -160,9 +159,9 @@ public class ForecastService {
         try {
             Map<String, Double> scores = result.getModelScores();
             modelScoresJson = (scores != null && !scores.isEmpty())
-                    ? objectMapper.writeValueAsString(scores)
+                    ? jsonMapper.writeValueAsString(scores)
                     : "{}";
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             modelScoresJson = "{}";
         }
 
@@ -190,9 +189,9 @@ public class ForecastService {
         List<Integer> dailyForecast;
         try {
             dailyForecast = fp.getDailyForecastJson() != null
-                    ? objectMapper.readValue(fp.getDailyForecastJson(), new TypeReference<>() {})
+                    ? jsonMapper.readValue(fp.getDailyForecastJson(), new TypeReference<>() {})
                     : Collections.emptyList();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             dailyForecast = Collections.emptyList();
         }
 
@@ -200,9 +199,9 @@ public class ForecastService {
         try {
             String json = fp.getModelScoresJson();
             modelScores = (json != null && !json.isBlank() && !json.equals("{}"))
-                    ? objectMapper.readValue(json, new TypeReference<>() {})
+                    ? jsonMapper.readValue(json, new TypeReference<>() {})
                     : Collections.emptyMap();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             modelScores = Collections.emptyMap();
         }
 

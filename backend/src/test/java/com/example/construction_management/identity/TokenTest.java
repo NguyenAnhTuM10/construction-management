@@ -90,9 +90,9 @@ class TokenTest extends ApiTest {
         Reply refreshed = api.refresh(first.refresh());
 
         assertThat(refreshed.status()).as(refreshed.toString()).isEqualTo(200);
-        String newRefresh = refreshed.data().path("refreshToken").asText();
+        String newRefresh = refreshed.data().path("refreshToken").asString();
         assertThat(newRefresh).isNotBlank().isNotEqualTo(first.refresh());
-        assertThat(api.get("/auth/me", refreshed.data().path("accessToken").asText()).status()).isEqualTo(200);
+        assertThat(api.get("/auth/me", refreshed.data().path("accessToken").asString()).status()).isEqualTo(200);
         assertUnauthorized(api.refresh(first.refresh()), "dùng lại refresh token cũ");
         assertThat(api.refresh(newRefresh).status()).isEqualTo(200);
     }

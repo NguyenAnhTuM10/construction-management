@@ -23,7 +23,7 @@ class LockRoleAndDeletionTest extends ApiTest {
 
         Reply login = api.loginReply(account.username(), account.password());
         assertThat(login.status()).as(login.toString()).isEqualTo(403);
-        assertThat(login.json().path("message").asText()).containsIgnoringCase("khóa");
+        assertThat(login.json().path("message").asString()).containsIgnoringCase("khóa");
         assertThat(api.get("/auth/me", tokens.access()).status()).isEqualTo(401);
         assertThat(api.get("/customers", tokens.access()).status()).isEqualTo(401);
         assertThat(api.refresh(tokens.refresh()).status()).isEqualTo(401);

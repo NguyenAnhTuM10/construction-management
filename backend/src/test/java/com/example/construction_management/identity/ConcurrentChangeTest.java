@@ -96,7 +96,7 @@ class ConcurrentChangeTest extends ApiTest {
             assertThat(reset.join().status()).as("đặt lại mật khẩu, lượt %d: %s", round, reset.join()).isEqualTo(200);
             Reply loggedIn = login.join();
             if (loggedIn.status() == 200) {
-                String refreshToken = loggedIn.data().path("refreshToken").asText();
+                String refreshToken = loggedIn.data().path("refreshToken").asString();
                 assertThat(api.refresh(refreshToken).status()).as("lượt %d", round).isEqualTo(401);
             }
         }
