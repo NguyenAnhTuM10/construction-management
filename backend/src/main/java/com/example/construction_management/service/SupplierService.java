@@ -28,7 +28,7 @@ public class SupplierService {
 
     public SupplierResponse getSupplierById(Long id) {
         Supplier supplier = supplierRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND));
+                .orElseThrow(() -> new BusinessException(ErrorCode.SUPPLIER_NOT_FOUND));
         return toResponse(supplier);
     }
 
@@ -42,7 +42,7 @@ public class SupplierService {
 
         // Kiểm tra trùng mã
         if (supplierRepository.existsByCode(code)) {
-            throw new IllegalArgumentException("Mã nhà cung cấp đã tồn tại");
+            throw new BusinessException(ErrorCode.SUPPLIER_CODE_EXISTS);
         }
 
         Supplier supplier = Supplier.builder()

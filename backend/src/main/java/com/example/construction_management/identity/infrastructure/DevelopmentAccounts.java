@@ -1,8 +1,10 @@
 package com.example.construction_management.identity.infrastructure;
 
+import com.example.construction_management.entity.Employee;
 import com.example.construction_management.identity.domain.RoleRepository;
 import com.example.construction_management.identity.domain.User;
 import com.example.construction_management.identity.domain.UserRepository;
+import com.example.construction_management.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -11,8 +13,12 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-/** Tạo tài khoản mẫu còn thiếu ở dev. Tài khoản đã có thì giữ nguyên, kể cả mật khẩu đã đổi. */
+/**
+ * Tạo tài khoản mẫu còn thiếu ở dev. Tài khoản đã có thì giữ nguyên, kể cả mật khẩu đã đổi;
+ * chỉ bổ sung nhân viên mẫu nếu chưa gắn, vì không có nhân viên thì không tạo được đơn.
+ */
 @Slf4j
 @Component
 @Profile("dev")
@@ -23,18 +29,21 @@ public class DevelopmentAccounts implements ApplicationRunner {
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmployeeRepository employeeRepository;
 
     @Override
+    @Transactional
     public void run(ApplicationArguments args) {
         for (DefaultAccount account : DefaultAccount.values()) {
-            if (!userRepository.existsByUsername(account.username)) {
-                create(account);
+            User user = userRepository.findByUsername(account.username).orElseGet(() -> create(account));
+            if (account.employeeName != null && user.getEmployee() == null) {
+                linkSampleEmployee(user, account.employeeName);
             }
         }
     }
 
-    private void create(DefaultAccount account) {
-        userRepository.save(User.builder()
+    private User create(DefaultAccount account) {
+        User user = userRepository.save(User.builder()
                 .username(account.username)
                 .password(passwordEncoder.encode(account.password))
                 .email(account.username + "@localhost")
@@ -42,5 +51,13 @@ public class DevelopmentAccounts implements ApplicationRunner {
                 .locked(false)
                 .build());
         log.info("Đã tạo tài khoản mẫu {}", account.username);
+        return user;
+    }
+
+    private void linkSampleEmployee(User user, String name) {
+        Employee employee = employeeRepository.save(Employee.builder().name(name).build());
+        employee.setUser(user);
+        user.setEmployee(employee);
+        log.info("Đã gắn nhân viên mẫu cho tài khoản {}", user.getUsername());
     }
 }

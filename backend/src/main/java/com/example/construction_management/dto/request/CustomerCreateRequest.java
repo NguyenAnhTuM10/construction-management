@@ -3,7 +3,6 @@ package com.example.construction_management.dto.request;
 
 import jakarta.validation.constraints.*;
 import lombok.*;
-import java.math.BigDecimal;
 
 /**
  * DTO cho tạo mới Customer
@@ -28,7 +27,4 @@ public class CustomerCreateRequest {
 
     @Size(max = 255, message = "Địa chỉ không được vượt quá 255 ký tự")
     private String address;
-
-    @DecimalMin(value = "0.0", inclusive = true, message = "Công nợ phải >= 0")
-    private BigDecimal debt;
 }

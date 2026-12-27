@@ -8,7 +8,6 @@ import com.example.construction_management.dto.request.CustomerUpdateRequest;
 import com.example.construction_management.entity.Customer;
 import org.mapstruct.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -23,10 +22,10 @@ public interface CustomerMapper {
 
     /**
      * Convert từ CreateRequest sang Entity
-     * Nếu debt = null thì set = 0
+     * Khách mới chưa nợ; chỉ thanh toán được đổi công nợ
      */
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "debt", expression = "java(getDebtOrDefault(request.getDebt()))")
+    @Mapping(target = "debt", expression = "java(java.math.BigDecimal.ZERO)")
     Customer toEntity(CustomerCreateRequest request);
 
     /**
@@ -45,13 +44,6 @@ public interface CustomerMapper {
      */
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "debt", expression = "java(getDebtOrDefault(request.getDebt()))")
+    @Mapping(target = "debt", ignore = true)
     void updateEntityFromRequest(CustomerUpdateRequest request, @MappingTarget Customer customer);
-
-    /**
-     * Helper method: nếu debt = null thì trả về BigDecimal.ZERO
-     */
-    default BigDecimal getDebtOrDefault(BigDecimal debt) {
-        return debt != null ? debt : BigDecimal.ZERO;
-    }
 }

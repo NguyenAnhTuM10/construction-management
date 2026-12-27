@@ -45,9 +45,7 @@ const PaymentFormModal = ({
     const order = orders.find(o => o.id === orderId);  // ← Đổi từ ordersWithDebt thành orders
     setSelectedOrder(order);
     if (order) {
-      // Tính debt từ total và paidAmount
-      const debt = (order.total || 0) - (order.paidAmount || 0);
-      form.setFieldsValue({ amount: debt });
+      form.setFieldsValue({ amount: order.remainingDebt });
     }
   };
 
@@ -56,9 +54,7 @@ const PaymentFormModal = ({
     try {
       const values = await form.validateFields();
       
-      const debt = (selectedOrder.total || 0) - (selectedOrder.paidAmount || 0);
-      
-      if (values.amount > debt) {
+      if (values.amount > selectedOrder.remainingDebt) {
         form.setFields([{
           name: 'amount',
           errors: ['Số tiền không được lớn hơn công nợ còn lại!']
@@ -78,10 +74,8 @@ const PaymentFormModal = ({
         note: values.note || ''
       };
 
-      setTimeout(() => {
-        onSuccess(paymentData);
-        setLoading(false);
-      }, 500);
+      await onSuccess(paymentData);
+      setLoading(false);
     } catch {
       // Ant Form đã tự hiện lỗi dưới từng ô
     }
@@ -121,19 +115,16 @@ const PaymentFormModal = ({
             showSearch
             optionFilterProp="children"
           >
-            {orders.map(order => {
-              const debt = (order.total || 0) - (order.paidAmount || 0);
-              return (
-                <Select.Option key={order.id} value={order.id}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>ĐH #{order.id} - {order.customerName}</span>
-                    <Text type="danger" style={{ marginLeft: 8 }}>
-                      Nợ: {formatCurrency(debt)}
-                    </Text>
-                  </div>
-                </Select.Option>
-              );
-            })}
+            {orders.map(order => (
+              <Select.Option key={order.id} value={order.id}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>ĐH #{order.id} - {order.customerName}</span>
+                  <Text type="danger" style={{ marginLeft: 8 }}>
+                    Nợ: {formatCurrency(order.remainingDebt)}
+                  </Text>
+                </div>
+              </Select.Option>
+            ))}
           </Select>
         </Form.Item>
 
@@ -153,7 +144,7 @@ const PaymentFormModal = ({
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Text strong>Còn nợ:</Text>
                 <Title level={4} style={{ margin: 0, color: '#cf1322' }}>
-                  {formatCurrency((selectedOrder.total || 0) - (selectedOrder.paidAmount || 0))}
+                  {formatCurrency(selectedOrder.remainingDebt)}
                 </Title>
               </div>
             </Space>

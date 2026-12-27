@@ -22,6 +22,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     List<Employee> findByDepartmentIdAndActiveTrue(Long departmentId);
 
+    boolean existsByDepartmentId(Long departmentId);
+
     // Search by name
     List<Employee> findByNameContainingIgnoreCase(String name);
 
