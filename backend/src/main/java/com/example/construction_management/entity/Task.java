@@ -1,5 +1,7 @@
 package com.example.construction_management.entity;
 
+import com.example.construction_management.identity.domain.User;
+
 import com.example.construction_management.enums.TaskPriority;
 import com.example.construction_management.enums.TaskStatus;
 import jakarta.persistence.*;

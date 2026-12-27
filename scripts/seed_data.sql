@@ -65,7 +65,8 @@ INSERT INTO roles (id, name) VALUES
 (1, 'ADMIN'),
 (2, 'SALE'),
 (3, 'ACCOUNTANT'),
-(4, 'USER');
+(4, 'USER'),
+(5, 'WAREHOUSE');
 
 -- ============================================================
 -- 2. DEPARTMENTS
@@ -129,8 +130,8 @@ INSERT INTO users (id, username, email, password, employee_id, role_id) VALUES
 (3,  'cuong.le',       'cuong.le@construction.vn',      '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 3,  2),
 (4,  'dung.pham',      'dung.pham@construction.vn',     '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 4,  2),
 (5,  'em.hoang',       'em.hoang@construction.vn',      '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 5,  2),
-(6,  'phuong.nguyen',  'phuong.nguyen@construction.vn', '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 6,  4),
-(7,  'giang.tran',     'giang.tran@construction.vn',    '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 7,  4),
+(6,  'phuong.nguyen',  'phuong.nguyen@construction.vn', '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 6,  5),
+(7,  'giang.tran',     'giang.tran@construction.vn',    '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 7,  5),
 (8,  'hoa.le',         'hoa.le@construction.vn',        '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 8,  3),
 (9,  'khai.phan',      'khai.phan@construction.vn',     '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 9,  4),
 (10, 'lan.do',         'lan.do@construction.vn',        '$2b$10$j7I5HulkiaVla0PjKD35Ce75I3HutVJi22Ej.DIO9I6MNtIu13Hba', 10, 4);

@@ -3,7 +3,7 @@ package com.example.construction_management.mapper;
 import com.example.construction_management.dto.request.EmployeeRequest;
 import com.example.construction_management.dto.response.EmployeeResponse;
 import com.example.construction_management.entity.Employee;
-import com.example.construction_management.entity.User;
+import com.example.construction_management.identity.domain.User;
 import org.mapstruct.*;
 
 import java.util.List;

@@ -71,6 +71,7 @@ public final class TestDatabase {
         return new SpringApplicationBuilder(ConstructionManagementApplication.class)
                 .web(WebApplicationType.SERVLET)
                 .run("--server.port=0",
+                        "--spring.profiles.active=dev",
                         "--spring.datasource.url=" + jdbcUrl(mysql),
                         "--spring.datasource.username=" + mysql.getUsername(),
                         "--spring.datasource.password=" + mysql.getPassword());
@@ -160,7 +161,7 @@ public final class TestDatabase {
     }
 
     private static String urlOf(MySQLContainer<?> mysql, String database) {
-        return mysql.getJdbcUrl().replace("/" + mysql.getDatabaseName(), "/" + database);
+        return mysql.getJdbcUrl().replace("/" + mysql.getDatabaseName() + "?", "/" + database + "?");
     }
 
     private static DataSource connect(MySQLContainer<?> mysql, String url) {
