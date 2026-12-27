@@ -74,7 +74,7 @@ class PaymentLimitTest extends ApiTest {
         Reply reply = pay(order, "1000");
 
         assertThat(reply.status()).as(reply.toString()).isEqualTo(409);
-        assertThat(reply.json().path("message").asText()).contains("hủy");
+        assertThat(reply.json().path("message").asString()).contains("hủy");
         assertThat(DatabaseSnapshot.checksums(jdbc)).isEqualTo(before);
     }
 
@@ -96,7 +96,7 @@ class PaymentLimitTest extends ApiTest {
 
         assertThat(reply.status()).as(reply.toString()).isEqualTo(400);
         assertThat(reply.json().path("success").asBoolean()).isFalse();
-        assertThat(reply.json().path("message").asText()).contains(left);
+        assertThat(reply.json().path("message").asString()).contains(left);
         assertThat(DatabaseSnapshot.checksums(jdbc)).isEqualTo(before);
     }
 

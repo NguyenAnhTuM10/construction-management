@@ -18,7 +18,7 @@ import java.time.Duration;
  * HTTP client gọi đến FastAPI AI service.
  *
  * Tại sao dùng WebClient thay vì RestTemplate?
- * - RestTemplate đã deprecated trong Spring 6
+ * - RestTemplate đã deprecated từ Spring 7
  * - WebClient hỗ trợ cả sync (.block()) và async (.subscribe())
  * - Ở đây dùng .block() vì ForecastService không cần non-blocking
  */

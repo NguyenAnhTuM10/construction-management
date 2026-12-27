@@ -111,7 +111,7 @@ class RegistrationTest extends ApiTest {
 
     private void assertLoginRole(Map<String, Object> body, String role) {
         String token = api.login((String) body.get("username"), (String) body.get("password")).access();
-        assertThat(api.get("/auth/me", token).data().path("role").asText()).isEqualTo(role);
+        assertThat(api.get("/auth/me", token).data().path("role").asString()).isEqualTo(role);
     }
 
     private static Map<String, Object> registration(String role) {

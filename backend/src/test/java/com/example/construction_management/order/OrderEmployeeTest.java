@@ -64,7 +64,7 @@ class OrderEmployeeTest extends ApiTest {
 
         assertThat(reply.status()).as(reply.toString()).isEqualTo(400);
         assertThat(reply.json().path("success").asBoolean()).isFalse();
-        assertThat(reply.json().path("message").asText()).containsIgnoringCase("nhân viên");
+        assertThat(reply.json().path("message").asString()).containsIgnoringCase("nhân viên");
         assertThat(DatabaseSnapshot.checksums(jdbc)).isEqualTo(before);
     }
 

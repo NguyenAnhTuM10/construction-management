@@ -38,7 +38,7 @@ class OrderDeletionTest extends ApiTest {
 
         assertThat(reply.status()).as(reply.toString()).isEqualTo(409);
         assertThat(reply.json().path("success").asBoolean()).isFalse();
-        assertThat(reply.json().path("message").asText()).containsIgnoringCase("phiếu thu");
+        assertThat(reply.json().path("message").asString()).containsIgnoringCase("phiếu thu");
         assertThat(DatabaseSnapshot.checksums(jdbc)).isEqualTo(before);
     }
 

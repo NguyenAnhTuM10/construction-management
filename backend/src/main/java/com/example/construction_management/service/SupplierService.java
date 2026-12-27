@@ -59,7 +59,7 @@ public class SupplierService {
 
     private String generateRandomSupplierCode() {
         // Tạo chuỗi 6 ký tự ngẫu nhiên (chữ và số)
-        String randomPart = RandomStringUtils.randomAlphanumeric(6).toUpperCase();
+        String randomPart = RandomStringUtils.secure().nextAlphanumeric(6).toUpperCase();
         return "SUP-" + randomPart;
     }
 

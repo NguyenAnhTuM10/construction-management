@@ -38,8 +38,8 @@ class SecretsInLogTest extends ApiTest {
         Tokens first = api.login(username, "Pw-dang-ky-51873");
         Reply refreshed = api.refresh(first.refresh());
         assertOk(refreshed);
-        secrets.addAll(List.of(first.access(), first.refresh(), refreshed.data().path("accessToken").asText(),
-                refreshed.data().path("refreshToken").asText()));
+        secrets.addAll(List.of(first.access(), first.refresh(), refreshed.data().path("accessToken").asString(),
+                refreshed.data().path("refreshToken").asString()));
 
         long userId = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
         assertOk(api.post("/admin/users/" + userId + "/reset-password", admin,

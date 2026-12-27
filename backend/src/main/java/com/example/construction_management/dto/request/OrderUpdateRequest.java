@@ -15,6 +15,5 @@ public class OrderUpdateRequest {
     private Long customerId;
     private Long employeeId;
 
-    @Valid
-    private List<OrderItemRequest> items;
+    private List<@Valid OrderItemRequest> items;
 }

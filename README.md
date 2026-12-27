@@ -9,7 +9,7 @@ A full-stack business management platform for construction material companies, c
 ## Tech Stack
 
 **Backend**
-- Java 21 · Spring Boot 3.5 · Spring Security 6 (stateless JWT)
+- Java 21 · Spring Boot 4.2 · Spring Security 7 (stateless JWT)
 - Spring Data JPA · MySQL 8 · MapStruct · Springdoc OpenAPI
 
 **Frontend**

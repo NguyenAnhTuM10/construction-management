@@ -73,7 +73,7 @@ class EmployeeLinkTest extends ApiTest {
     void anUnknownEmployeeIsNotFound() {
         Reply reply = assertRefused(admin, data.account("SALE").id(), 999_999_999L, 404);
 
-        assertThat(reply.json().path("message").asText()).containsIgnoringCase("nhân viên");
+        assertThat(reply.json().path("message").asString()).containsIgnoringCase("nhân viên");
     }
 
     @ParameterizedTest

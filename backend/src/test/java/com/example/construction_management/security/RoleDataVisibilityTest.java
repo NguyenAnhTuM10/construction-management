@@ -3,7 +3,7 @@ package com.example.construction_management.security;
 import com.example.construction_management.support.ApiTest;
 import com.example.construction_management.support.Dataset;
 import com.example.construction_management.support.Reply;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +37,7 @@ class RoleDataVisibilityTest extends ApiTest {
         assertThat(list).isNotEmpty();
         list.forEach(employee -> assertSaleFields(employee));
         assertSaleFields(one);
-        assertThat(one.path("departmentName").asText()).isNotBlank();
+        assertThat(one.path("departmentName").asString()).isNotBlank();
     }
 
     @ParameterizedTest

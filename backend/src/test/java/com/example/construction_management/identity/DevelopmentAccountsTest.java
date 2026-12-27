@@ -20,7 +20,7 @@ class DevelopmentAccountsTest extends ApiTest {
     void theAccountLogsInWithItsRole(String username, String password, String role) {
         String token = api.login(username, password).access();
 
-        assertThat(api.get("/auth/me", token).data().path("role").asText()).isEqualTo(role);
+        assertThat(api.get("/auth/me", token).data().path("role").asString()).isEqualTo(role);
     }
 
     @ParameterizedTest

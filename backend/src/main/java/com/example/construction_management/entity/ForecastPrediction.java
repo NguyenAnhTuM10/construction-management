@@ -33,6 +33,8 @@ public class ForecastPrediction {
     @Column(nullable = false)
     private LocalDate forecastDate;
 
+    // Ghi rõ tên cột có chữ số: Hibernate 7 tự đặt là predicted_demand7_days, khác cột đã tạo ở V1
+    @Column(name = "predicted_demand7days")
     private Integer predictedDemand7Days;
     private Double avgDailyDemand;
     private Integer currentStock;
@@ -61,6 +63,7 @@ public class ForecastPrediction {
     private String modelScoresJson;
 
     // Accuracy tracking — điền sau 7 ngày bởi AccuracyEvaluationScheduler
+    @Column(name = "actual_demand7days")
     private Integer actualDemand7Days;
     private Double mape;
     private Double mae;

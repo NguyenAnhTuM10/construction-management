@@ -1,13 +1,12 @@
 package com.example.construction_management.support;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -19,7 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** Gọi API qua chuỗi bảo mật thật, bằng token lấy từ đăng nhập thật. */
 public final class ApiClient {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final JsonMapper JSON = new JsonMapper();
 
     private final MockMvc mvc;
 
@@ -37,7 +36,7 @@ public final class ApiClient {
     public Tokens login(String username, String password) {
         Reply reply = loginReply(username, password);
         assertThat(reply.status()).as("đăng nhập %s: %s", username, reply).isEqualTo(200);
-        return new Tokens(reply.data().path("accessToken").asText(), reply.data().path("refreshToken").asText());
+        return new Tokens(reply.data().path("accessToken").asString(), reply.data().path("refreshToken").asString());
     }
 
     public String token(Account account) {
@@ -94,10 +93,6 @@ public final class ApiClient {
     }
 
     private static String text(Object body) {
-        try {
-            return body instanceof String raw ? raw : JSON.writeValueAsString(body);
-        } catch (JsonProcessingException e) {
-            throw new AssertionError(e);
-        }
+        return body instanceof String raw ? raw : JSON.writeValueAsString(body);
     }
 }

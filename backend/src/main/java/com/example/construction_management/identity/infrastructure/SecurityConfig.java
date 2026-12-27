@@ -1,7 +1,6 @@
 package com.example.construction_management.identity.infrastructure;
 
 import com.example.construction_management.identity.application.TokenService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -24,6 +23,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -44,11 +44,11 @@ public class SecurityConfig {
             HttpSecurity http,
             TokenService tokenService,
             AccountDetailsService accounts,
-            ObjectMapper objectMapper,
+            JsonMapper jsonMapper,
             CorsConfigurationSource corsConfigurationSource,
             @Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled,
             @Value("${springdoc.swagger-ui.enabled:false}") boolean swaggerUiEnabled) throws Exception {
-        SecurityErrorResponder errors = new SecurityErrorResponder(objectMapper);
+        SecurityErrorResponder errors = new SecurityErrorResponder(jsonMapper);
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
@@ -89,8 +89,7 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider(AccountDetailsService accounts) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(accounts);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(accounts);
         provider.setPasswordEncoder(passwordEncoder());
         // Kiểm khóa sau khi đúng mật khẩu, để người không biết mật khẩu không dò được tài khoản nào bị khóa
         provider.setPreAuthenticationChecks(account -> { });

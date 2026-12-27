@@ -35,7 +35,7 @@ class BusinessErrorTest extends ApiTest {
 
         Reply reply = assertRefused(HttpMethod.valueOf(method), resource + "/999999999", body, 404);
 
-        assertThat(reply.json().path("message").asText()).containsIgnoringCase(subject);
+        assertThat(reply.json().path("message").asString()).containsIgnoringCase(subject);
     }
 
     @Test
@@ -83,7 +83,7 @@ class BusinessErrorTest extends ApiTest {
 
         Reply reply = assertRefused(HttpMethod.POST, "/forecast/trigger", null, 503);
 
-        assertThat(reply.json().path("message").asText()).containsIgnoringCase("dự báo");
+        assertThat(reply.json().path("message").asString()).containsIgnoringCase("dự báo");
     }
 
     private Reply assertRefused(HttpMethod method, String path, Object body, int status) {

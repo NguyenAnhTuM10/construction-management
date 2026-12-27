@@ -66,7 +66,7 @@ class BusinessPermissionTest extends ApiTest {
                 "items", List.of(Map.of("productId", set.product(), "quantity", 3, "unitPrice", 1000))));
 
         assertSuccess(created);
-        assertThat(created.data().path("createdByUsername").asText()).isEqualTo(keeper.username());
+        assertThat(created.data().path("createdByUsername").asString()).isEqualTo(keeper.username());
         assertSuccess(api.post("/inventory/transactions/" + created.data().path("id").asLong() + "/complete",
                 token, null));
         assertSuccess(api.post("/suppliers", token, Map.of("name", TestData.unique("NCC "),
