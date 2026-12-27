@@ -2,6 +2,7 @@ package com.example.construction_management.identity.api;
 
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.identity.application.dto.ResetPasswordRequest;
+import com.example.construction_management.identity.application.dto.UpdateUserEmployeeRequest;
 import com.example.construction_management.identity.application.dto.UpdateUserLockRequest;
 import com.example.construction_management.identity.application.dto.UpdateUserRoleRequest;
 import com.example.construction_management.identity.application.dto.UserResponse;
@@ -56,6 +57,16 @@ public class UserAccountController {
     ) {
         UserResponse response = accountService.updateUserRole(request);
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/users/{id}/employee")
+    @Operation(summary = "Link employee", description = "Link or unlink the employee of a user account")
+    public ResponseEntity<ApiResponse<UserResponse>> linkEmployee(
+            @PathVariable Long id,
+            @RequestBody UpdateUserEmployeeRequest request
+    ) {
+        UserResponse response = accountService.linkEmployee(id, request.getEmployeeId());
+        return ResponseEntity.ok(ApiResponse.success(response, "Cập nhật nhân viên của tài khoản thành công"));
     }
 
     /**

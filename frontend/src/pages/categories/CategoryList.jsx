@@ -1,34 +1,20 @@
 import { useState, useEffect } from 'react';
 import { 
   Table, Button, Space, Input, message, 
-  Tooltip, Popconfirm, Card, Tag, Modal, Form,
+  Tooltip, Popconfirm, Card, Modal, Form,
   Row, Col, Statistic
 } from 'antd';
 import { 
   PlusOutlined, EditOutlined, DeleteOutlined, 
-  SearchOutlined, FolderOutlined, ReloadOutlined,
-  AppstoreOutlined
+  SearchOutlined, FolderOutlined, ReloadOutlined
 } from '@ant-design/icons';
 import { PageHeader, Loading } from '../../components/common';
 import { usePermission } from '../../hooks/usePermission';
-
-// ===================== MOCK DATA =====================
-const MOCK_CATEGORIES = [
-  { id: 1, name: 'Cát xây dựng', productCount: 12, createdDate: '2024-01-15' },
-  { id: 2, name: 'Gạch ống', productCount: 8, createdDate: '2024-01-20' },
-  { id: 3, name: 'Xi măng', productCount: 15, createdDate: '2024-02-01' },
-  { id: 4, name: 'Thép xây dựng', productCount: 20, createdDate: '2024-02-10' },
-  { id: 5, name: 'Đá xây dựng', productCount: 6, createdDate: '2024-02-15' },
-  { id: 6, name: 'Gỗ xây dựng', productCount: 10, createdDate: '2024-03-01' },
-  { id: 7, name: 'Sơn nước', productCount: 18, createdDate: '2024-03-10' },
-  { id: 8, name: 'Ống nước', productCount: 14, createdDate: '2024-03-15' },
-  { id: 9, name: 'Dây điện', productCount: 9, createdDate: '2024-03-20' },
-  { id: 10, name: 'Vật liệu lợp', productCount: 7, createdDate: '2024-04-01' },
-];
-// =====================================================
+import categoryApi from '../../api/categoryApi';
 
 const CategoryList = () => {
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState([]);
   const [searchText, setSearchText] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
@@ -41,14 +27,16 @@ const CategoryList = () => {
     fetchCategories();
   }, []);
 
-  // Fetch categories (mock)
   const fetchCategories = async () => {
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setCategories(MOCK_CATEGORIES);
+    try {
+      const res = await categoryApi.getAll();
+      setCategories(res.data || []);
+    } catch (error) {
+      message.error(error.message || 'Không thể tải danh mục');
+    } finally {
       setLoading(false);
-    }, 500);
+    }
   };
 
   // Mở modal tạo mới
@@ -66,45 +54,35 @@ const CategoryList = () => {
   };
 
   // Xóa danh mục
-  const handleDelete = (record) => {
-    if (record.productCount > 0) {
-      message.warning('Không thể xóa danh mục đang có sản phẩm!');
-      return;
+  const handleDelete = async (record) => {
+    try {
+      await categoryApi.delete(record.id);
+      message.success('Đã xóa danh mục');
+      fetchCategories();
+    } catch (error) {
+      message.error(error.message || 'Không thể xóa danh mục');
     }
-    
-    setCategories(prev => prev.filter(c => c.id !== record.id));
-    message.success('Đã xóa danh mục');
   };
+
+  const saveCategory = (values) => (editingCategory
+    ? categoryApi.update(editingCategory.id, values)
+    : categoryApi.create(values));
 
   // Submit form
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-      
-      if (editingCategory) {
-        // Cập nhật
-        setCategories(prev => prev.map(c => 
-          c.id === editingCategory.id 
-            ? { ...c, name: values.name }
-            : c
-        ));
-        message.success('Cập nhật danh mục thành công!');
-      } else {
-        // Tạo mới
-        const newCategory = {
-          id: Math.max(...categories.map(c => c.id)) + 1,
-          name: values.name,
-          productCount: 0,
-          createdDate: new Date().toISOString().split('T')[0]
-        };
-        setCategories(prev => [...prev, newCategory]);
-        message.success('Tạo danh mục thành công!');
-      }
-      
+      setSaving(true);
+      await saveCategory(values);
+      message.success(editingCategory ? 'Cập nhật danh mục thành công!' : 'Tạo danh mục thành công!');
       setModalVisible(false);
       form.resetFields();
-    } catch {
-      // Ant Form đã tự hiện lỗi dưới từng ô
+      fetchCategories();
+    } catch (error) {
+      // Lỗi kiểm tra form đã hiện dưới từng ô
+      if (!error?.errorFields) message.error(error.message || 'Có lỗi xảy ra');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -112,9 +90,6 @@ const CategoryList = () => {
   const filteredCategories = categories.filter(cat =>
     cat.name.toLowerCase().includes(searchText.toLowerCase())
   );
-
-  // Statistics
-  const totalProducts = categories.reduce((sum, cat) => sum + cat.productCount, 0);
 
   // Table columns
   const columns = [
@@ -137,26 +112,6 @@ const CategoryList = () => {
       ),
       sorter: (a, b) => a.name.localeCompare(b.name)
     },
-    {
-      title: 'Số sản phẩm',
-      dataIndex: 'productCount',
-      key: 'productCount',
-      width: 130,
-      align: 'center',
-      render: (count) => (
-        <Tag color={count > 0 ? 'blue' : 'default'}>
-          {count} sản phẩm
-        </Tag>
-      ),
-      sorter: (a, b) => a.productCount - b.productCount
-    },
-    {
-      title: 'Ngày tạo',
-      dataIndex: 'createdDate',
-      key: 'createdDate',
-      width: 120,
-      render: (date) => new Date(date).toLocaleDateString('vi-VN')
-    },
     canManage && {
       title: 'Thao tác',
       key: 'actions',
@@ -171,20 +126,14 @@ const CategoryList = () => {
             />
           </Tooltip>
           
-          <Tooltip title={record.productCount > 0 ? 'Không thể xóa (có sản phẩm)' : 'Xóa'}>
+          <Tooltip title="Xóa">
             <Popconfirm
               title="Xác nhận xóa danh mục này?"
               onConfirm={() => handleDelete(record)}
               okText="Xóa"
               cancelText="Hủy"
-              disabled={record.productCount > 0}
             >
-              <Button 
-                type="text" 
-                danger
-                icon={<DeleteOutlined />}
-                disabled={record.productCount > 0}
-              />
+              <Button type="text" danger icon={<DeleteOutlined />} />
             </Popconfirm>
           </Tooltip>
         </Space>
@@ -231,16 +180,6 @@ const CategoryList = () => {
             />
           </Card>
         </Col>
-        <Col xs={12} sm={8} md={6}>
-          <Card size="small" hoverable>
-            <Statistic 
-              title="Tổng sản phẩm" 
-              value={totalProducts}
-              prefix={<AppstoreOutlined />}
-              valueStyle={{ color: '#52c41a' }}
-            />
-          </Card>
-        </Col>
       </Row>
 
       {/* Search */}
@@ -274,6 +213,7 @@ const CategoryList = () => {
         title={editingCategory ? 'Sửa danh mục' : 'Thêm danh mục mới'}
         open={modalVisible}
         onOk={handleSubmit}
+        confirmLoading={saving}
         onCancel={() => {
           setModalVisible(false);
           form.resetFields();
@@ -290,7 +230,7 @@ const CategoryList = () => {
             name="name"
             label="Tên danh mục"
             rules={[
-              { required: true, message: 'Vui lòng nhập tên danh mục!' },
+              { required: true, whitespace: true, message: 'Vui lòng nhập tên danh mục!' },
               { min: 2, message: 'Tên danh mục tối thiểu 2 ký tự!' },
               { max: 100, message: 'Tên danh mục tối đa 100 ký tự!' }
             ]}

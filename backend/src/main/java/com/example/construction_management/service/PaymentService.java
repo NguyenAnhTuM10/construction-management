@@ -69,24 +69,8 @@ public class PaymentService {
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-        // ✅ FIX: Tính remainingDebt an toàn, xử lý null
-        BigDecimal remainingDebt = calculateRemainingDebt(order);
-
         // 2. Validate payment amount
-        if (request.getAmount() == null) {
-            throw new IllegalArgumentException("Số tiền thanh toán không được để trống");
-        }
-
-        if (request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Số tiền thanh toán phải lớn hơn 0");
-        }
-
-        if (request.getAmount().compareTo(remainingDebt) > 0) {
-            throw new IllegalArgumentException(
-                    String.format("Số tiền thanh toán (%s) vượt quá công nợ còn lại (%s)",
-                            request.getAmount(), remainingDebt)
-            );
-        }
+        requireValidAmount(request.getAmount(), order.outstandingAmount());
 
         // 3. Get current user
         User user = currentAccount.require();
@@ -135,20 +119,17 @@ public class PaymentService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_EXITS));
     }
 
-    /**
-     * ✅ FIX: Tính remainingDebt an toàn, xử lý trường hợp null
-     */
-    private BigDecimal calculateRemainingDebt(Order order) {
-        // Nếu remainingDebt đã có giá trị, sử dụng nó
-        if (order.getRemainingDebt() != null) {
-            return order.getRemainingDebt();
+    private void requireValidAmount(BigDecimal amount, BigDecimal outstanding) {
+        ErrorCode error;
+        if (amount.signum() <= 0) {
+            error = ErrorCode.INVALID_PAYMENT_AMOUNT;
+        } else if (amount.compareTo(outstanding) > 0) {
+            error = ErrorCode.PAYMENT_EXCEEDS_DEBT;
+        } else {
+            return;
         }
-
-        // Nếu null, tính từ total - paidAmount
-        BigDecimal total = order.getTotal() != null ? order.getTotal() : BigDecimal.ZERO;
-        BigDecimal paidAmount = order.getPaidAmount() != null ? order.getPaidAmount() : BigDecimal.ZERO;
-
-        return total.subtract(paidAmount);
+        throw new BusinessException(error,
+                error.getMessage() + ". Còn nợ: " + outstanding.stripTrailingZeros().toPlainString());
     }
 
     /**

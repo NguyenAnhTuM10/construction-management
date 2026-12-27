@@ -100,9 +100,11 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOr
               <Descriptions.Item label={<><UserOutlined /> Khách hàng</>}>
                 <Text strong>{order.customerName}</Text>
               </Descriptions.Item>
-              <Descriptions.Item label={<><PhoneOutlined /> Điện thoại</>}>
-                {order.customerPhone}
-              </Descriptions.Item>
+              {order.customerPhone && (
+                <Descriptions.Item label={<><PhoneOutlined /> Điện thoại</>}>
+                  {order.customerPhone}
+                </Descriptions.Item>
+              )}
               <Descriptions.Item label={<><CalendarOutlined /> Ngày tạo</>}>
                 {formatDateTime(order.createdDate)}
               </Descriptions.Item>
@@ -149,7 +151,7 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOr
         <Table
           columns={columns}
           dataSource={order.items}
-          rowKey="productId"
+          rowKey="id"
           pagination={false}
           size="small"
           summary={() => (

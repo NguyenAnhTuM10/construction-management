@@ -25,8 +25,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Đổi exception thành {@link ApiResponse}. Thông báo trả ra lấy từ {@link ErrorCode}, không lấy từ exception,
- * để không lộ SQL hay dữ liệu nội bộ. Log cũng không ghi giá trị người dùng gửi lên.
+ * Đổi exception thành {@link ApiResponse}. Thông báo trả ra lấy từ {@link ErrorCode} hoặc {@link BusinessException}, không lấy từ
+ * exception khác, để không lộ SQL hay dữ liệu nội bộ. Log cũng không ghi giá trị người dùng gửi lên.
  */
 @ControllerAdvice
 @Slf4j
@@ -35,7 +35,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
         log.warn("Business Exception: {}", ex.getErrorCode());
-        return respond(ex.getErrorCode());
+        ApiResponse<Void> body = ApiResponse.error(ex.getErrorCode());
+        body.setMessage(ex.getMessage());
+        return ResponseEntity.status(ex.getErrorCode().getStatusCode()).body(body);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

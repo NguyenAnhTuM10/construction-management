@@ -84,6 +84,25 @@ public class UserAccountService {
         return userMapper.toUserResponse(user);
     }
 
+    /** Gắn hoặc gỡ (employeeId null) nhân viên của một tài khoản. */
+    @Transactional
+    public UserResponse linkEmployee(Long userId, Long employeeId) {
+        User user = findUser(userId);
+        Employee current = user.getEmployee();
+        if (current != null && current.getId().equals(employeeId)) {
+            return userMapper.toUserResponse(user);
+        }
+        Employee employee = unlinkedEmployee(employeeId);
+        if (current != null) {
+            current.setUser(null);
+        }
+        user.setEmployee(employee);
+        if (employee != null) {
+            employee.setUser(user);
+        }
+        return userMapper.toUserResponse(user);
+    }
+
     @Transactional
     public void deleteUser(Long id) {
         serializeAdminChanges();

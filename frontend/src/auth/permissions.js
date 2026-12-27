@@ -18,6 +18,7 @@ const PERMISSIONS = {
   'orders.view': [ADMIN, SALE, ACCOUNTANT, WAREHOUSE],
   'orders.edit': [ADMIN, SALE], // tạo, sửa, hủy
   'orders.changeStatus': [ADMIN],
+  'orders.assignEmployee': [ADMIN], // ghi đơn cho người khác
   'orders.delete': [ADMIN],
   'orders.viewPayment': [ADMIN, SALE, ACCOUNTANT],
 

@@ -85,6 +85,7 @@ const PaymentList = () => {
       await paymentApi.delete(record.id);
       setPayments(prev => prev.filter(p => p.id !== record.id));
       message.success('Đã xóa phiếu thu');
+      fetchData(); // Số còn nợ của đơn đã đổi
     } catch (error) {
       message.error(error.message || 'Không thể xóa phiếu thu');
     }
@@ -279,7 +280,7 @@ const PaymentList = () => {
       {canCreate && (
         <PaymentFormModal
           visible={formModalVisible}
-          orders={orders.filter(o => (o.total || 0) - (o.paidAmount || 0) > 0)}
+          orders={orders.filter(o => o.remainingDebt > 0)}
           onCancel={() => setFormModalVisible(false)}
           onSuccess={handleFormSuccess}
         />

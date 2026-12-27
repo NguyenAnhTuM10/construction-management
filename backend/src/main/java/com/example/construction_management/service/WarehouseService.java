@@ -32,7 +32,7 @@ public class WarehouseService {
     @Transactional
     public WarehouseResponse createWarehouse(WarehouseRequest request) {
         if (warehouseRepository.existsByCode(request.getCode())) {
-            throw new IllegalArgumentException("Mã kho đã tồn tại");
+            throw new BusinessException(ErrorCode.WAREHOUSE_CODE_EXISTS);
         }
 
         Warehouse warehouse = warehouseMapper.toEntity(request);

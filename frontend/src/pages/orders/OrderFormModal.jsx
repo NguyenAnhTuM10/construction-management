@@ -8,7 +8,21 @@ import { formatCurrency } from '../../utils/formatters';
 
 const { Text, Title } = Typography;
 
-const OrderFormModal = ({ visible, order, customers, products, onCancel, onSuccess }) => {
+// Bản chi tiết đơn không có đơn vị tính, lấy từ danh sách sản phẩm. Sao chép để sửa dòng không đụng đơn gốc
+const toFormItems = (items = [], products) =>
+  items.map(item => ({ ...item, unit: products.find(p => p.id === item.productId)?.unit }));
+
+const toRequestItem = ({ productId, quantity, price }) => ({ productId, quantity, price });
+
+// Người đã nghỉ chỉ còn hiện khi đang đứng tên đơn đang sửa
+const toEmployeeOptions = (employees, currentId) => employees
+  .filter(e => e.active !== false || e.id === currentId)
+  .map(e => ({ value: e.id, label: e.departmentName ? `${e.name} (${e.departmentName})` : e.name }));
+
+/** `employees` chỉ có nghĩa khi người dùng được chọn nhân viên (`canAssignEmployee`). */
+const OrderFormModal = ({
+  visible, order, customers, products, employees, canAssignEmployee, onCancel, onSuccess
+}) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [orderItems, setOrderItems] = useState([]);
@@ -20,10 +34,12 @@ const OrderFormModal = ({ visible, order, customers, products, onCancel, onSucce
   useEffect(() => {
     if (visible) {
       if (order) {
+        form.resetFields();
         form.setFieldsValue({
-          customerId: order.customerId
+          customerId: order.customerId,
+          employeeId: order.employeeId
         });
-        setOrderItems(order.items || []);
+        setOrderItems(toFormItems(order.items, products));
       } else {
         form.resetFields();
         setOrderItems([]);
@@ -31,7 +47,7 @@ const OrderFormModal = ({ visible, order, customers, products, onCancel, onSucce
       setSelectedProduct(null);
       setQuantity(1);
     }
-  }, [visible, order, form]);
+  }, [visible, order, products, form]);
 
   // Thêm sản phẩm vào đơn
   const handleAddItem = () => {
@@ -113,24 +129,12 @@ const OrderFormModal = ({ visible, order, customers, products, onCancel, onSucce
       }
 
       setLoading(true);
-
-      const customer = customers.find(c => c.id === values.customerId);
-      
-      const orderData = {
+      await onSuccess({
         customerId: values.customerId,
-        customerName: customer?.name,
-        customerPhone: customer?.phone,
-        items: orderItems,
-        total: totalAmount,
-        itemCount: orderItems.length,
-        employeeId: 1, // TODO: get from current user
-        employeeName: 'Nguyễn Văn A' // TODO: get from current user
-      };
-
-      setTimeout(() => {
-        onSuccess(orderData);
-        setLoading(false);
-      }, 500);
+        employeeId: values.employeeId,
+        items: orderItems.map(toRequestItem)
+      });
+      setLoading(false);
     } catch {
       // Ant Form đã tự hiện lỗi dưới từng ô
     }
@@ -253,6 +257,22 @@ const OrderFormModal = ({ visible, order, customers, products, onCancel, onSucce
             ))}
           </Select>
         </Form.Item>
+
+        {canAssignEmployee && (
+          <Form.Item
+            name="employeeId"
+            label="Nhân viên bán hàng"
+            extra={isEditing ? undefined : 'Để trống thì đơn được ghi cho nhân viên của bạn'}
+          >
+            <Select
+              placeholder="Chọn nhân viên"
+              allowClear={!isEditing}
+              showSearch
+              optionFilterProp="label"
+              options={toEmployeeOptions(employees, order?.employeeId)}
+            />
+          </Form.Item>
+        )}
 
         <Divider>Sản phẩm trong đơn</Divider>
 

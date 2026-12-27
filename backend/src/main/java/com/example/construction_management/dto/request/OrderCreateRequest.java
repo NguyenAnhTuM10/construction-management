@@ -17,7 +17,7 @@ public class OrderCreateRequest {
     @NotNull(message = "ID khách hàng không được để trống")
     private Long customerId;
 
-    @NotNull(message = "ID nhân viên không được để trống")
+    /** Chỉ ADMIN được chọn; vai trò khác luôn là nhân viên của chính mình. */
     private Long employeeId;
 
     @NotEmpty(message = "Danh sách sản phẩm không được để trống")

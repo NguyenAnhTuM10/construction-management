@@ -3,6 +3,7 @@ PUT,/admin/role,ADMIN
 GET,/admin/users,ADMIN
 DELETE,/admin/users/{id},ADMIN
 GET,/admin/users/{id},ADMIN
+PUT,/admin/users/{id}/employee,ADMIN
 PATCH,/admin/users/{id}/lock,ADMIN
 POST,/admin/users/{id}/reset-password,ADMIN
 POST,/auth/login,PUBLIC
