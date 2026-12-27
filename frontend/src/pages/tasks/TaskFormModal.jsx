@@ -74,7 +74,6 @@ const TaskFormModal = ({ visible, task, employees, onCancel, onSuccess }) => {
       onSuccess(taskData);
       setLoading(false);
     } catch (error) {
-      console.error('Validation error:', error);
       setLoading(false);
     }
   };

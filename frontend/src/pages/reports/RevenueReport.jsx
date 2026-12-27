@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Card, Row, Col, Statistic, Select, Table, Space, Button, message } from 'antd';
-import { DollarOutlined, ShoppingCartOutlined, UserOutlined, FileExcelOutlined } from '@ant-design/icons';
+import { Card, Row, Col, Statistic, Select, Table, Space, message } from 'antd';
+import { DollarOutlined, ShoppingCartOutlined, UserOutlined } from '@ant-design/icons';
 import { PageHeader, Loading } from '../../components/common';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import reportApi from '../../api/reportApi';
@@ -32,7 +32,6 @@ const RevenueReport = () => {
       setRevenueByProduct(Array.isArray(productRes.data || productRes) ? (productRes.data || productRes) : []);
       setRevenueByEmployee(Array.isArray(employeeRes.data || employeeRes) ? (employeeRes.data || employeeRes) : []);
     } catch (error) {
-      console.error('Report error:', error);
       message.error(error.message || 'Không thể tải báo cáo');
     } finally { 
       setLoading(false); 
@@ -179,7 +178,6 @@ const RevenueReport = () => {
                 <Select.Option key={y} value={y}>{y}</Select.Option>
               ))}
             </Select>
-            <Button icon={<FileExcelOutlined />}>Xuất Excel</Button>
           </Space>
         }
       />

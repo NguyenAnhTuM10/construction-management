@@ -26,6 +26,15 @@ export const ROLE_LABELS = {
   'ROLE_ACCOUNTANT': 'Kế toán'
 };
 
+// Màu thẻ theo vai trò
+export const ROLE_COLORS = {
+  [ROLES.ADMIN]: 'red',
+  [ROLES.SALE]: 'blue',
+  [ROLES.ACCOUNTANT]: 'green',
+  [ROLES.WAREHOUSE]: 'orange',
+  [ROLES.USER]: 'gray'
+};
+
 // Order Status
 export const ORDER_STATUS = {
   PENDING: 'PENDING',

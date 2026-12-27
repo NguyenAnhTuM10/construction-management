@@ -60,7 +60,8 @@ export const can = (role, permission) => {
   if (!allowed) {
     throw new Error(`Quyền chưa khai báo: ${permission}`);
   }
-  return allowed.includes(role);
+  // Vai trò lạ (server thêm sau) chỉ được coi như nhân viên thường
+  return allowed.includes(Object.values(ROLES).includes(role) ? role : USER);
 };
 
 /** Màn đầu tiên sau khi đăng nhập. Vai trò khác (kể cả vai trò lạ) chỉ có việc của mình. */

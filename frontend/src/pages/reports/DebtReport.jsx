@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Card, Row, Col, Statistic, Table, Tag, Typography, Space, Button, message, Input } from 'antd';
-import { WarningOutlined, DollarOutlined, UserOutlined, FileExcelOutlined, SearchOutlined } from '@ant-design/icons';
+import { Card, Row, Col, Statistic, Table, Tag, Typography, Space, message, Input } from 'antd';
+import { WarningOutlined, DollarOutlined, UserOutlined, SearchOutlined } from '@ant-design/icons';
 import { PageHeader, Loading } from '../../components/common';
 import { formatCurrency } from '../../utils/formatters';
 import reportApi from '../../api/reportApi';
@@ -19,7 +19,6 @@ const DebtReport = () => {
       const data = response.data || response || [];
       setCustomerDebts(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error('Debt report error:', error);
       message.error(error.message || 'Không thể tải báo cáo công nợ');
     } finally { 
       setLoading(false); 
@@ -123,7 +122,6 @@ const DebtReport = () => {
         title="Báo cáo công nợ" 
         subtitle="Theo dõi công nợ khách hàng" 
         breadcrumbs={[{ title: 'Báo cáo' }, { title: 'Công nợ' }]}
-        extra={<Button icon={<FileExcelOutlined />}>Xuất Excel</Button>}
       />
 
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>

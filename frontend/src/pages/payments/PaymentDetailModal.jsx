@@ -3,7 +3,7 @@ import {
   Typography, Divider, Card, Row, Col, Progress
 } from 'antd';
 import { 
-  PrinterOutlined, DollarOutlined, WalletOutlined,
+  DollarOutlined, WalletOutlined,
   BankOutlined, CreditCardOutlined, UserOutlined,
   CalendarOutlined, FileTextOutlined, ShoppingCartOutlined
 } from '@ant-design/icons';
@@ -38,9 +38,6 @@ const PaymentDetailModal = ({ visible, payment, onCancel }) => {
       onCancel={onCancel}
       width={700}
       footer={[
-        <Button key="print" icon={<PrinterOutlined />}>
-          In phiếu thu
-        </Button>,
         <Button key="close" type="primary" onClick={onCancel}>
           Đóng
         </Button>

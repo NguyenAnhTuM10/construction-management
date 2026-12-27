@@ -168,7 +168,6 @@ const TransactionFormModal = ({
       await onSuccess(transactionData);
       setLoading(false);
     } catch (error) {
-      console.error('Validation error:', error);
       setLoading(false);
     }
   };

@@ -65,7 +65,6 @@ const SalaryList = () => {
       setSalaries(normalizedSalaries);
       setEmployees(employeesData);
     } catch (error) { 
-      console.error('Fetch error:', error);
       message.error(error.response?.data?.message || error.message || 'Không thể tải dữ liệu'); 
     } finally { 
       setLoading(false); 
@@ -144,7 +143,6 @@ const SalaryList = () => {
       setSelectedSalary(normalizeSalaryData(salaryData, employees));
       setDetailModalVisible(true);
     } catch (error) { 
-      console.error('Get detail error:', error);
       message.error('Không thể tải chi tiết'); 
     }
   };
@@ -174,7 +172,6 @@ const SalaryList = () => {
       ));
       message.success('Đã đánh dấu đã trả lương!');
     } catch (error) { 
-      console.error('Mark paid error:', error);
       message.error(error.response?.data?.message || error.message || 'Có lỗi xảy ra'); 
     }
   };
@@ -226,7 +223,6 @@ const SalaryList = () => {
       }
       setFormModalVisible(false);
     } catch (error) { 
-      console.error('Save error:', error);
       message.error(error.response?.data?.message || error.message || 'Có lỗi xảy ra'); 
     }
   };

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Card, Row, Col, Statistic, Table, Tag, Space, Button, message } from 'antd';
-import { DatabaseOutlined, WarningOutlined, InboxOutlined, FileExcelOutlined, ShopOutlined } from '@ant-design/icons';
+import { Card, Row, Col, Statistic, Table, Tag, Space, message } from 'antd';
+import { DatabaseOutlined, WarningOutlined, InboxOutlined, ShopOutlined } from '@ant-design/icons';
 import { PageHeader, Loading } from '../../components/common';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import reportApi from '../../api/reportApi';
@@ -28,7 +28,6 @@ const StockReport = () => {
       const warehouseData = warehouseRes.data || warehouseRes || [];
       setInventoryByWarehouse(Array.isArray(warehouseData) ? warehouseData : []);
     } catch (error) {
-      console.error('Stock report error:', error);
       message.error(error.message || 'Không thể tải báo cáo tồn kho');
     } finally { 
       setLoading(false); 
@@ -89,7 +88,6 @@ const StockReport = () => {
         title="Báo cáo tồn kho" 
         subtitle="Thống kê tồn kho theo kho hàng" 
         breadcrumbs={[{ title: 'Báo cáo' }, { title: 'Tồn kho' }]}
-        extra={<Button icon={<FileExcelOutlined />}>Xuất Excel</Button>}
       />
 
       {/* Summary Statistics */}

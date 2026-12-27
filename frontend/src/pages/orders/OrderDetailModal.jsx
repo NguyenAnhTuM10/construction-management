@@ -2,30 +2,21 @@ import {
   Modal, Descriptions, Table, Tag, Space, Button, 
   Typography, Divider, Timeline, Card, Row, Col, Statistic
 } from 'antd';
-import { 
-  UserOutlined, PhoneOutlined, CalendarOutlined,
-  CheckCircleOutlined, ClockCircleOutlined, CarOutlined,
-  CloseCircleOutlined, PrinterOutlined, DollarOutlined
-} from '@ant-design/icons';
+import { UserOutlined, PhoneOutlined, CalendarOutlined } from '@ant-design/icons';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
+import { usePermission } from '../../hooks/usePermission';
+import { ORDER_STATUS, canCancelOrder, nextOrderStep } from './orderRules';
 
 const { Title, Text } = Typography;
 
-const ORDER_STATUS = {
-  PENDING: { label: 'Chờ xác nhận', color: 'gold', icon: <ClockCircleOutlined /> },
-  CONFIRMED: { label: 'Đã xác nhận', color: 'blue', icon: <CheckCircleOutlined /> },
-  PROCESSING: { label: 'Đang xử lý', color: 'processing', icon: <ClockCircleOutlined /> },
-  SHIPPING: { label: 'Đang giao', color: 'cyan', icon: <CarOutlined /> },
-  COMPLETED: { label: 'Hoàn thành', color: 'success', icon: <CheckCircleOutlined /> },
-  CANCELLED: { label: 'Đã hủy', color: 'error', icon: <CloseCircleOutlined /> },
-};
-
-const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus }) => {
+const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOrder }) => {
+  const { can } = usePermission();
   if (!order) return null;
+  const canViewPayment = can('orders.viewPayment');
+  const step = nextOrderStep(order, can);
 
   const statusConfig = ORDER_STATUS[order.status];
   const debt = order.total - order.paidAmount;
-  const isPaid = debt === 0;
 
   // Columns cho bảng sản phẩm
   const columns = [
@@ -71,50 +62,6 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus }) => {
     }
   ];
 
-  // Get available status actions
-  const getStatusActions = () => {
-    const actions = [];
-    
-    if (order.status === 'PENDING') {
-      actions.push(
-        <Button key="confirm" type="primary" onClick={() => onUpdateStatus(order, 'CONFIRMED')}>
-          Xác nhận đơn
-        </Button>
-      );
-      actions.push(
-        <Button key="cancel" danger onClick={() => onUpdateStatus(order, 'CANCELLED')}>
-          Hủy đơn
-        </Button>
-      );
-    }
-    
-    if (order.status === 'CONFIRMED') {
-      actions.push(
-        <Button key="process" type="primary" onClick={() => onUpdateStatus(order, 'PROCESSING')}>
-          Bắt đầu xử lý
-        </Button>
-      );
-    }
-    
-    if (order.status === 'PROCESSING') {
-      actions.push(
-        <Button key="ship" type="primary" onClick={() => onUpdateStatus(order, 'SHIPPING')}>
-          Giao hàng
-        </Button>
-      );
-    }
-    
-    if (order.status === 'SHIPPING') {
-      actions.push(
-        <Button key="complete" type="primary" onClick={() => onUpdateStatus(order, 'COMPLETED')}>
-          Hoàn thành
-        </Button>
-      );
-    }
-    
-    return actions;
-  };
-
   return (
     <Modal
       title={
@@ -130,10 +77,16 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus }) => {
       onCancel={onCancel}
       width={900}
       footer={[
-        <Button key="print" icon={<PrinterOutlined />}>
-          In đơn hàng
-        </Button>,
-        ...getStatusActions(),
+        step && (
+          <Button key={step.key} type="primary" onClick={() => onUpdateStatus(order, step.status)}>
+            {step.label}
+          </Button>
+        ),
+        canCancelOrder(order, can) && (
+          <Button key="cancel" danger onClick={() => onCancelOrder(order)}>
+            Hủy đơn
+          </Button>
+        ),
         <Button key="close" onClick={onCancel}>
           Đóng
         </Button>
@@ -141,7 +94,7 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus }) => {
     >
       {/* Thông tin chung */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col span={16}>
+        <Col span={canViewPayment ? 16 : 24}>
           <Card size="small" title="Thông tin khách hàng">
             <Descriptions column={1} size="small">
               <Descriptions.Item label={<><UserOutlined /> Khách hàng</>}>
@@ -160,38 +113,31 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus }) => {
           </Card>
         </Col>
         
-        <Col span={8}>
-          <Card size="small" title="Thanh toán">
-            <Statistic 
-              title="Tổng tiền" 
-              value={order.total}
-              formatter={(value) => formatCurrency(value)}
-              valueStyle={{ color: '#1890ff', fontSize: 20 }}
-            />
-            <Divider style={{ margin: '12px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Text>Đã thanh toán:</Text>
-              <Text strong style={{ color: '#52c41a' }}>
-                {formatCurrency(order.paidAmount)}
-              </Text>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-              <Text>Còn nợ:</Text>
-              <Text strong style={{ color: debt > 0 ? '#cf1322' : '#52c41a' }}>
-                {formatCurrency(debt)}
-              </Text>
-            </div>
-            {!isPaid && order.status !== 'CANCELLED' && (
-              <Button 
-                type="primary" 
-                icon={<DollarOutlined />}
-                style={{ marginTop: 12, width: '100%' }}
-              >
-                Thanh toán
-              </Button>
-            )}
-          </Card>
-        </Col>
+        {canViewPayment && (
+          <Col span={8}>
+            <Card size="small" title="Thanh toán">
+              <Statistic 
+                title="Tổng tiền" 
+                value={order.total}
+                formatter={(value) => formatCurrency(value)}
+                valueStyle={{ color: '#1890ff', fontSize: 20 }}
+              />
+              <Divider style={{ margin: '12px 0' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Text>Đã thanh toán:</Text>
+                <Text strong style={{ color: '#52c41a' }}>
+                  {formatCurrency(order.paidAmount)}
+                </Text>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+                <Text>Còn nợ:</Text>
+                <Text strong style={{ color: debt > 0 ? '#cf1322' : '#52c41a' }}>
+                  {formatCurrency(debt)}
+                </Text>
+              </div>
+            </Card>
+          </Col>
+        )}
       </Row>
 
       {/* Danh sách sản phẩm */}

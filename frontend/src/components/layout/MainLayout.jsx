@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Layout } from 'antd';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
-import { SessionTimeout } from '../common';
+import { Loading, SessionTimeout } from '../common';
 
 const { Content } = Layout;
 
@@ -40,7 +40,9 @@ const MainLayout = () => {
           borderRadius: 8,
           minHeight: 'calc(100vh - 64px - 48px)' // Trừ header và margin
         }}>
-          <Outlet />
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
         </Content>
       </Layout>
     </Layout>

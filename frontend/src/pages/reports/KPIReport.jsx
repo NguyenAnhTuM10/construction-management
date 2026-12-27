@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { 
   Card, Row, Col, Statistic, Table, Typography, Space, 
-  Button, Tag, Progress, Select, DatePicker, Avatar
+  Tag, Progress, Select, DatePicker, Avatar
 } from 'antd';
 import { 
   TrophyOutlined, UserOutlined, RiseOutlined, FallOutlined,
-  FileExcelOutlined, PrinterOutlined, StarOutlined,
+  StarOutlined,
   TeamOutlined
 } from '@ant-design/icons';
 import { PageHeader, Loading } from '../../components/common';
@@ -245,12 +245,6 @@ const KPIReport = () => {
         title="Báo cáo KPI nhân viên"
         subtitle={`Đánh giá hiệu suất làm việc tháng ${filterMonth.format('MM/YYYY')}`}
         breadcrumbs={[{ title: 'Báo cáo' }, { title: 'KPI nhân viên' }]}
-        extra={
-          <Space>
-            <Button icon={<FileExcelOutlined />}>Xuất Excel</Button>
-            <Button icon={<PrinterOutlined />}>In báo cáo</Button>
-          </Space>
-        }
       />
 
       {/* Summary Cards */}

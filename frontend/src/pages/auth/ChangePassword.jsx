@@ -70,7 +70,7 @@ const ChangePassword = () => {
       
       // Redirect sau 2 giây
       setTimeout(() => {
-        navigate('/dashboard');
+        navigate('/');
       }, 2000);
     } catch (err) {
       let errorMessage = 'Đổi mật khẩu thất bại';
