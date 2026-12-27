@@ -1,14 +1,21 @@
 package com.example.construction_management.identity.infrastructure;
 
+import com.example.construction_management.identity.application.TokenService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,127 +25,82 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays;
+import java.util.List;
 
+/**
+ * Chỉ lo xác thực: ai chưa đăng nhập thì bị chặn ở đây. Vai trò được kiểm ở
+ * {@code shared.web.EndpointAccessInterceptor}.
+ */
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
+@EnableConfigurationProperties({JwtProperties.class, CorsProperties.class, BootstrapAdminProperties.class})
 public class SecurityConfig {
 
-    private final AccountDetailsService userDetailsService;
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
-
-    public SecurityConfig(AccountDetailsService userDetailsService,
-                          JwtAuthenticationFilter jwtAuthenticationFilter) {
-        this.userDetailsService = userDetailsService;
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-    }
+    private static final String[] API_DOCS_PATHS = {"/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml"};
+    private static final String[] SWAGGER_UI_PATHS = {"/swagger-ui.html", "/swagger-ui/**"};
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            TokenService tokenService,
+            AccountDetailsService accounts,
+            ObjectMapper objectMapper,
+            CorsConfigurationSource corsConfigurationSource,
+            @Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled,
+            @Value("${springdoc.swagger-ui.enabled:false}") boolean swaggerUiEnabled) throws Exception {
+        SecurityErrorResponder errors = new SecurityErrorResponder(objectMapper);
         http
-                .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Enable CORS
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
-                .authorizeHttpRequests(auth -> auth
-                        // PUBLIC ENDPOINTS
-                        .requestMatchers(
-                                "/construction/auth/**",
-                                "/auth/**",
-                                "/v3/api-docs",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/webjars/**"
-                        ).permitAll()
-
-                        .requestMatchers("/salaries/**").hasAnyRole("ADMIN", "ACCOUNTANT")
-
-                        // FORECAST — trigger chỉ ADMIN, xem thì tất cả authenticated
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/forecast/trigger").hasRole("ADMIN")
-
-                        // ADMIN
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
-
-                        // SALE
-                        .requestMatchers("/sale/**").hasAnyRole("ADMIN", "SALE")
-
-                        // ACCOUNTANT
-                        .requestMatchers("/accountant/**").hasAnyRole("ADMIN", "ACCOUNTANT")
-
-
-                        // ALL OTHERS
-                        .anyRequest().authenticated()
-                )
-
-
-                .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(errors)
+                        .accessDeniedHandler(errors))
+                .authorizeHttpRequests(requests -> {
+                    requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
+                    requests.requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout").permitAll();
+                    if (apiDocsEnabled) {
+                        requests.requestMatchers(API_DOCS_PATHS).permitAll();
+                    }
+                    if (swaggerUiEnabled) {
+                        requests.requestMatchers(SWAGGER_UI_PATHS).permitAll();
+                    }
+                    requests.anyRequest().authenticated();
+                })
+                // Không đăng ký filter thành bean để servlet container không gắn thêm nó ngoài chuỗi bảo mật
+                .addFilterBefore(new JwtAuthenticationFilter(tokenService, accounts),
+                        UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
-    /**
-     * CORS Configuration Bean
-     * Xử lý CORS cho tất cả requests, bao gồm preflight OPTIONS
-     */
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
         CorsConfiguration configuration = new CorsConfiguration();
-
-        // Cho phép tất cả origins trong development
-        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
-
-        // Hoặc cụ thể hơn cho production:
-        // configuration.setAllowedOrigins(Arrays.asList(
-        //     "http://localhost:5173",
-        //     "http://localhost:5174",
-        //     "http://localhost:3000",
-        //     "https://yourdomain.com"
-        // ));
-
-        // Cho phép các HTTP methods
-        configuration.setAllowedMethods(Arrays.asList(
-                "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"
-        ));
-
-        // Cho phép tất cả headers
-        configuration.setAllowedHeaders(Arrays.asList("*"));
-
-        // Cho phép credentials (cookies, authorization headers)
+        configuration.setAllowedOrigins(properties.origins());
+        configuration.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
-
-        // Cache preflight response (giảm số lượng OPTIONS requests)
         configuration.setMaxAge(3600L);
 
-        // Expose headers để frontend có thể đọc
-        configuration.setExposedHeaders(Arrays.asList(
-                "Authorization",
-                "Refresh-Token",
-                "Content-Type"
-        ));
-
-        // Apply configuration cho tất cả paths
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
-
         return source;
     }
 
     @Bean
-    public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService);
-        authProvider.setPasswordEncoder(passwordEncoder());
-        return authProvider;
+    public AuthenticationProvider authenticationProvider(AccountDetailsService accounts) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(accounts);
+        provider.setPasswordEncoder(passwordEncoder());
+        // Kiểm khóa sau khi đúng mật khẩu, để người không biết mật khẩu không dò được tài khoản nào bị khóa
+        provider.setPreAuthenticationChecks(account -> { });
+        provider.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());
+        return provider;
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration config)
-            throws Exception {
-        return config.getAuthenticationManager();
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 
     @Bean

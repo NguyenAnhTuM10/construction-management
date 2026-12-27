@@ -11,10 +11,8 @@ import com.example.construction_management.mapper.EmployeeMapper;
 import com.example.construction_management.repository.DepartmentRepository;
 import com.example.construction_management.repository.EmployeeRepository;
 import com.example.construction_management.identity.domain.UserRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -157,11 +155,11 @@ public class EmployeeService {
     public EmployeeResponse updateEmployee(Long employeeId, EmployeeRequest request) {
         // 1️⃣ Kiểm tra tồn tại nhân viên
         Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy nhân viên với ID: " + employeeId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
         // 2️⃣ Kiểm tra phòng ban hợp lệ
         Department department = departmentRepository.findById(request.getDepartmentId())
-                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy phòng ban với ID: " + request.getDepartmentId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
 
         // 3️⃣ Cập nhật các trường
         employee.setName(request.getName());
@@ -182,30 +180,6 @@ public class EmployeeService {
         Employee saved = employeeRepository.save(employee);
 
         // 5️⃣ Trả về DTO phản hồi
-        return toResponse(saved);
+        return employeeMapper.toResponse(saved);
     }
-
-    private EmployeeResponse toResponse(Employee employee) {
-        return EmployeeResponse.builder()
-                .id(employee.getId())
-                .name(employee.getName())
-                .gender(employee.getGender())
-                .birthDate(employee.getBirthDate())
-                .phone(employee.getPhone())
-                .email(employee.getEmail())
-                .idCard(employee.getIdCard())
-                .address(employee.getAddress())
-                .departmentId(employee.getDepartment().getId())
-                .departmentName(employee.getDepartment().getName())
-                .baseSalary(employee.getBaseSalary())
-                .startDate(employee.getStartDate())
-                .endDate(employee.getEndDate())
-                .note(employee.getNote())
-                .active(employee.getActive())
-                .build();
-    }
-
-
-
-
 }
