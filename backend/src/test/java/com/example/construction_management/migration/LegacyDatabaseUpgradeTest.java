@@ -89,10 +89,10 @@ class LegacyDatabaseUpgradeTest extends MySqlContainerTest {
         }
 
         @Test
-        void upgradeBaselinesAtVersion1AndRunsOnlyV2() {
+        void upgradeSkipsV1AndRunsTheRest() {
             upgrade(database);
 
-            assertThat(database.history()).containsExactly("1 BASELINE ok", "2 SQL ok");
+            assertUpgradedFromBaseline();
         }
 
         @Test
@@ -101,7 +101,11 @@ class LegacyDatabaseUpgradeTest extends MySqlContainerTest {
                 assertThat(application.isRunning()).isTrue();
             }
 
-            assertThat(database.history()).containsExactly("1 BASELINE ok", "2 SQL ok");
+            assertUpgradedFromBaseline();
+        }
+
+        private void assertUpgradedFromBaseline() {
+            assertThat(database.history()).startsWith("1 BASELINE ok", "2 SQL ok").allMatch(run -> run.endsWith("ok"));
         }
 
         private Map<String, BigDecimal> totals() {

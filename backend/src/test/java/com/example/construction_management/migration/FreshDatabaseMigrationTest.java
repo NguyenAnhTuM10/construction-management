@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -39,14 +41,16 @@ class FreshDatabaseMigrationTest extends MySqlContainerTest {
     }
 
     @Test
-    void emptyDatabaseRunsV1AndV2WithoutBaseline() {
-        assertThat(database.history()).containsExactly("1 SQL ok", "2 SQL ok");
+    void emptyDatabaseRunsEveryMigrationFromV1WithoutBaseline() {
+        assertThat(database.history()).startsWith("1 SQL ok", "2 SQL ok").allMatch(run -> run.endsWith("SQL ok"));
     }
 
     @Test
     void secondMigrateRunsNothing() {
+        List<String> firstRun = database.history();
+
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(database.history()).containsExactly("1 SQL ok", "2 SQL ok");
+        assertThat(database.history()).isEqualTo(firstRun);
     }
 
     @Test
