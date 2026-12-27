@@ -14,6 +14,30 @@ const ROLE_HINTS = {
   [ROLES.USER]: 'Chỉ xem và cập nhật công việc của mình',
 };
 
+const toEmployeeOption = ({ id, name, phone, departmentName }) => ({
+  value: id,
+  label: [name, phone && `- ${phone}`, departmentName && `(${departmentName})`].filter(Boolean).join(' '),
+});
+
+// Danh sách chưa có tài khoản không chứa người đang gắn với chính tài khoản này
+const employeeOptions = (unlinked, user) => {
+  const current = user?.employeeId
+    ? [{ id: user.employeeId, name: user.employeeName, departmentName: user.departmentName }]
+    : [];
+  return [...current, ...unlinked].map(toEmployeeOption);
+};
+
+const saveAccount = async (user, values) => {
+  const employeeId = values.employeeId ?? null;
+  // Nhân viên trước: đây là bước dễ bị từ chối hơn, hỏng thì chưa có gì thay đổi
+  if (employeeId !== (user.employeeId ?? null)) {
+    await userApi.linkEmployee(user.id, employeeId);
+  }
+  if (values.role !== user.role) {
+    await userApi.updateRole({ userId: user.id, roleName: values.role });
+  }
+};
+
 const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -42,26 +66,25 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
   useEffect(() => {
     if (visible) {
       setError(null);
+      form.resetFields();
       if (user) {
-        // Edit mode - chỉ cho phép đổi role
+        // Sửa: chỉ đổi được vai trò và nhân viên
         form.setFieldsValue({
           username: user.username,
           email: user.email,
-          role: user.role
+          role: user.role,
+          employeeId: user.employeeId ?? undefined
         });
       } else {
-        // Create mode
-        form.resetFields();
         form.setFieldsValue({ role: ROLES.SALE });
-        // Fetch employees khi mở modal tạo mới
-        fetchEmployeesWithoutAccount();
       }
+      fetchEmployeesWithoutAccount();
     }
   }, [visible, user, form]);
 
   // Tự động điền email khi chọn nhân viên
   const handleEmployeeChange = (employeeId) => {
-    if (employeeId) {
+    if (!isEditing && employeeId) {
       const selectedEmployee = employees.find(emp => emp.id === employeeId);
       if (selectedEmployee?.email) {
         form.setFieldsValue({ email: selectedEmployee.email });
@@ -77,8 +100,8 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
       setError(null);
 
       if (isEditing) {
-        await userApi.updateRole({ userId: user.id, roleName: values.role });
-        message.success('Cập nhật vai trò thành công!');
+        await saveAccount(user, values);
+        message.success('Cập nhật tài khoản thành công!');
       } else {
         await userApi.create({
           username: values.username.trim(),
@@ -101,10 +124,11 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
 
   return (
     <Modal
-      title={isEditing ? `Cập nhật vai trò - ${user?.username}` : 'Tạo tài khoản mới'}
+      title={isEditing ? `Cập nhật tài khoản - ${user?.username}` : 'Tạo tài khoản mới'}
       open={visible}
       onOk={handleSubmit}
-      onCancel={onCancel}
+      // Đổi được nhân viên nhưng đổi vai trò bị từ chối: danh sách đang hiện dữ liệu cũ
+      onCancel={() => onCancel(isEditing && !!error)}
       confirmLoading={loading}
       okText={isEditing ? 'Cập nhật' : 'Tạo tài khoản'}
       cancelText="Hủy"
@@ -130,36 +154,28 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
         }}
       >
         {/* Dropdown liên kết nhân viên */}
-        {!isEditing && (
-          <Form.Item
-            name="employeeId"
-            label="Liên kết nhân viên"
-            extra="Chọn nhân viên để liên kết với tài khoản này (không bắt buộc)"
-          >
-            <Select
-              placeholder="Chọn nhân viên (tùy chọn)"
-              allowClear
-              showSearch
-              loading={loadingEmployees}
-              onChange={handleEmployeeChange}
-              optionFilterProp="children"
-              filterOption={(input, option) =>
-                option.children.toLowerCase().includes(input.toLowerCase())
-              }
-            >
-              {employees.map(emp => (
-                <Option key={emp.id} value={emp.id}>
-                  {emp.name} {emp.phone ? `- ${emp.phone}` : ''} {emp.departmentName ? `(${emp.departmentName})` : ''}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-        )}
+        <Form.Item
+          name="employeeId"
+          label="Liên kết nhân viên"
+          extra={isEditing
+            ? 'Bỏ chọn để gỡ nhân viên khỏi tài khoản'
+            : 'Chọn nhân viên để liên kết với tài khoản này (không bắt buộc)'}
+        >
+          <Select
+            placeholder="Chọn nhân viên (tùy chọn)"
+            allowClear
+            showSearch
+            loading={loadingEmployees}
+            onChange={handleEmployeeChange}
+            optionFilterProp="label"
+            options={employeeOptions(employees, user)}
+          />
+        </Form.Item>
 
         <Form.Item
           name="username"
           label="Tên đăng nhập"
-          rules={[
+          rules={isEditing ? [] : [
             { required: true, message: 'Vui lòng nhập tên đăng nhập!' },
             { min: 3, message: 'Tối thiểu 3 ký tự!' },
             { max: 50, message: 'Tối đa 50 ký tự!' },
@@ -179,7 +195,7 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
         <Form.Item
           name="email"
           label="Email"
-          rules={[
+          rules={isEditing ? [] : [
             { required: true, message: 'Vui lòng nhập email!' },
             { type: 'email', message: 'Email không hợp lệ!' }
           ]}

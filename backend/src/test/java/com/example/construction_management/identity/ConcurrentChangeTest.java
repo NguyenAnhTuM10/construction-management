@@ -1,8 +1,11 @@
 package com.example.construction_management.identity;
 
+import com.example.construction_management.entity.Order;
 import com.example.construction_management.entity.Task;
+import com.example.construction_management.enums.OrderStatus;
 import com.example.construction_management.identity.domain.User;
 import com.example.construction_management.identity.domain.UserRepository;
+import com.example.construction_management.repository.OrderRepository;
 import com.example.construction_management.repository.TaskRepository;
 import com.example.construction_management.support.Account;
 import com.example.construction_management.support.ApiTest;
@@ -25,6 +28,9 @@ class ConcurrentChangeTest extends ApiTest {
 
     @Autowired
     private TaskRepository tasks;
+
+    @Autowired
+    private OrderRepository orders;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -59,6 +65,21 @@ class ConcurrentChangeTest extends ApiTest {
 
         assertThat(jdbc.queryForObject("SELECT assigned_to FROM tasks WHERE id = ?", Long.class, taskId))
                 .isEqualTo(newOwner.employeeId());
+    }
+
+    @Test
+    void editingAnOrderDoesNotEraseMoneyCollectedMeanwhile() {
+        long product = data.product(data.category());
+        long orderId = data.order(data.customer(), data.employee(), product, "PENDING", 4000, 0L, 4000L);
+
+        inTransaction(() -> {
+            Order order = orders.findById(orderId).orElseThrow();
+            onAnotherConnection("UPDATE orders SET paid_amount = 1000 WHERE id = ?", orderId);
+            order.setStatus(OrderStatus.CONFIRMED);
+        });
+
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM orders WHERE id = ?", Long.class, orderId))
+                .isEqualTo(1000);
     }
 
     @Test

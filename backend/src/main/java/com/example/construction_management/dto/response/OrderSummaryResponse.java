@@ -22,4 +22,6 @@ public class OrderSummaryResponse {
     private String statusDescription;
     private LocalDateTime createdDate;
     private Integer itemCount;
+    private BigDecimal paidAmount;
+    private BigDecimal remainingDebt;
 }

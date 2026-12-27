@@ -50,7 +50,7 @@ public class EmployeeService {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> {
                     log.error("Employee not found with id: {}", employeeId);
-                    return new BusinessException(ErrorCode.USER_NOT_FOUND);
+                    return new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND);
                 });
 
         return employeeMapper.toResponse(employee);
@@ -103,7 +103,7 @@ public class EmployeeService {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> {
                     log.error("Employee not found with id: {}", employeeId);
-                    return new BusinessException(ErrorCode.USER_NOT_FOUND);
+                    return new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND);
                 });
 
         // Kiểm tra và xử lý quan hệ với User

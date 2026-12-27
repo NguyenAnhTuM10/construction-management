@@ -6,7 +6,12 @@ public class BusinessException extends RuntimeException{
 
 
     public BusinessException(ErrorCode errorCode) {
-        super(errorCode.getMessage());
+        this(errorCode, errorCode.getMessage());
+    }
+
+    /** Dùng khi thông báo cần số liệu cụ thể. Thông báo này được trả cho người dùng. */
+    public BusinessException(ErrorCode errorCode, String message) {
+        super(message);
         this.errorCode = errorCode;
     }
 

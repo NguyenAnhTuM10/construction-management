@@ -17,6 +17,7 @@ import OrderDetailModal from './OrderDetailModal';
 import orderApi from '../../api/orderApi';
 import customerApi from '../../api/customerApi';
 import productApi from '../../api/productApi';
+import employeeApi from '../../api/employeeApi';
 import { usePermission } from '../../hooks/usePermission';
 import { loadIf } from '../../utils/loadIf';
 import { ORDER_STATUS, canCancelOrder, canEditOrder, nextOrderStep } from './orderRules';
@@ -28,6 +29,7 @@ const OrderList = () => {
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [searchText, setSearchText] = useState('');
   const [filterStatus, setFilterStatus] = useState(null);
   const [filterCustomer, setFilterCustomer] = useState(null);
@@ -39,6 +41,7 @@ const OrderList = () => {
   const canEdit = can('orders.edit');
   const canViewPayment = can('orders.viewPayment');
   const canViewCustomers = can('customers.view');
+  const canAssignEmployee = can('orders.assignEmployee');
 
   useEffect(() => {
     fetchData();
@@ -47,19 +50,22 @@ const OrderList = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [ordersRes, customersRes, productsRes] = await Promise.all([
+      const [ordersRes, customersRes, productsRes, employeesRes] = await Promise.all([
         orderApi.getAll(),
         loadIf(canViewCustomers, customerApi.getAll),
-        loadIf(canEdit, productApi.getAll)
+        loadIf(canEdit, productApi.getAll),
+        loadIf(canAssignEmployee, employeeApi.getAll)
       ]);
       
       const ordersData = ordersRes.data || ordersRes;
       const customersData = customersRes.data || customersRes;
       const productsData = productsRes.data || productsRes;
+      const employeesData = employeesRes.data || employeesRes;
       
       setOrders(Array.isArray(ordersData) ? ordersData : []);
       setCustomers(Array.isArray(customersData) ? customersData : []);
       setProducts(Array.isArray(productsData) ? productsData : []);
+      setEmployees(Array.isArray(employeesData) ? employeesData : []);
     } catch (error) {
       message.error(error.message || 'Không thể tải dữ liệu');
     } finally {
@@ -73,21 +79,20 @@ const OrderList = () => {
     setFormModalVisible(true);
   };
 
-  const handleViewDetail = async (record) => {
+  // Dòng trong danh sách không có sản phẩm, nên xem hay sửa đều phải tải chi tiết
+  const openWithDetail = async (record, openModal) => {
     try {
       const res = await orderApi.getById(record.id);
-      const orderDetail = res.data || res;
-      setSelectedOrder(orderDetail);
-      setDetailModalVisible(true);
+      setSelectedOrder(res.data || res);
+      openModal(true);
     } catch (error) {
-      message.error('Không thể tải chi tiết đơn hàng');
+      message.error(error.message || 'Không thể tải chi tiết đơn hàng');
     }
   };
 
-  const handleEdit = (record) => {
-    setSelectedOrder(record);
-    setFormModalVisible(true);
-  };
+  const handleViewDetail = (record) => openWithDetail(record, setDetailModalVisible);
+
+  const handleEdit = (record) => openWithDetail(record, setFormModalVisible);
 
   const handleUpdateStatus = async (record, newStatus) => {
     try {
@@ -163,7 +168,7 @@ const OrderList = () => {
     processing: orders.filter(o => ['CONFIRMED', 'PROCESSING', 'SHIPPING'].includes(o.status)).length,
     completed: orders.filter(o => o.status === 'COMPLETED').length,
     totalRevenue: orders.filter(o => o.status === 'COMPLETED').reduce((sum, o) => sum + (o.total || 0), 0),
-    totalDebt: orders.reduce((sum, o) => sum + ((o.total || 0) - (o.paidAmount || 0)), 0)
+    totalDebt: orders.reduce((sum, o) => sum + (o.status === 'CANCELLED' ? 0 : o.remainingDebt || 0), 0)
   };
 
   // Action menu for each row
@@ -243,12 +248,12 @@ const OrderList = () => {
       width: 140,
       align: 'right',
       render: (_, record) => {
-        const debt = (record.total || 0) - (record.paidAmount || 0);
+        const debt = record.remainingDebt || 0;
         const isPaid = debt <= 0;
         return (
           <div>
             <div style={{ color: '#52c41a' }}>{formatCurrency(record.paidAmount || 0)}</div>
-            {!isPaid && (
+            {!isPaid && record.status !== 'CANCELLED' && (
               <small style={{ color: '#cf1322' }}>Còn nợ: {formatCurrency(debt)}</small>
             )}
           </div>
@@ -462,6 +467,8 @@ const OrderList = () => {
           order={selectedOrder}
           customers={customers}
           products={products}
+          employees={employees}
+          canAssignEmployee={canAssignEmployee}
           onCancel={() => {
             setFormModalVisible(false);
             setSelectedOrder(null);

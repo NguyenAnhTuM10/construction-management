@@ -102,6 +102,17 @@ public final class TestData {
         return id;
     }
 
+    /** Đơn một dòng hàng giá = tổng tiền; {@code paid}, {@code remaining} null là đơn của bản cũ. */
+    public long order(long customerId, long employeeId, long productId, String status, long total, Long paid,
+                      Long remaining) {
+        long id = insert("orders", "customer_id", customerId, "employee_id", employeeId, "status", status,
+                "total", total, "paid_amount", paid, "remaining_debt", remaining,
+                "created_date", LocalDateTime.now());
+        insert("order_items", "order_id", id, "product_id", productId, "quantity", 1, "price", total,
+                "subtotal", total);
+        return id;
+    }
+
     public long payment(long orderId, long customerId, Long userId) {
         return insert("payments", "order_id", orderId, "customer_id", customerId, "created_by", userId,
                 "amount", 1000, "payment_method", "CASH", "payment_date", LocalDateTime.now(),

@@ -109,9 +109,20 @@ public enum ErrorCode {
 
     // Department errors (2201-2299)
 
-    DEPARTMENT_IN_USE(2203, "Phòng ban đang có nhân viên, không thể xóa", HttpStatus.BAD_REQUEST),
+    DEPARTMENT_IN_USE(2203, "Phòng ban đang có nhân viên, không thể xóa", HttpStatus.CONFLICT),
 
-    EMPLOYEE_ALREADY_HAS_ACCOUNT(2004,"EMPLOYEE_ALREADY_HAS_ACCOUNT" ,HttpStatus.BAD_REQUEST ); // End of Enum constants
+    EMPLOYEE_ALREADY_HAS_ACCOUNT(2004, "Nhân viên đã gắn với một tài khoản khác", HttpStatus.CONFLICT),
+    ORDER_HAS_PAYMENTS(5006, "Đơn hàng đã có phiếu thu, phải hủy phiếu thu trước khi xóa đơn", HttpStatus.CONFLICT),
+    ACCOUNT_HAS_NO_EMPLOYEE(5007, "Tài khoản chưa gắn nhân viên, không tạo được đơn hàng", HttpStatus.BAD_REQUEST),
+    PAYMENT_EXCEEDS_DEBT(5008, "Số tiền thu vượt quá số còn nợ", HttpStatus.BAD_REQUEST),
+    INVALID_PAYMENT_AMOUNT(5009, "Số tiền thu phải lớn hơn 0 và có tối đa hai số lẻ", HttpStatus.BAD_REQUEST),
+    ORDER_CANCELLED(5016, "Đơn hàng đã hủy, không thu tiền được", HttpStatus.CONFLICT),
+    CATEGORY_IN_USE(5010, "Danh mục đang có sản phẩm, không thể xóa", HttpStatus.CONFLICT),
+    CATEGORY_NAME_INVALID(5011, "Tên danh mục không được để trống và dài tối đa 100 ký tự", HttpStatus.BAD_REQUEST),
+    WAREHOUSE_CODE_EXISTS(5012, "Mã kho đã tồn tại", HttpStatus.CONFLICT),
+    SUPPLIER_CODE_EXISTS(5013, "Mã nhà cung cấp đã tồn tại", HttpStatus.CONFLICT),
+    INVALID_TASK_STATUS(5014, "Chỉ bắt đầu được công việc đang chờ làm", HttpStatus.CONFLICT),
+    FORECAST_SERVICE_UNAVAILABLE(5015, "Dịch vụ dự báo đang không sẵn sàng, hãy thử lại sau", HttpStatus.SERVICE_UNAVAILABLE);
 
     private final int code;
     private final String message;

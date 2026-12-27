@@ -7,6 +7,7 @@ import com.example.construction_management.dto.request.PaymentRequest;
 import com.example.construction_management.dto.response.PaymentResponse;
 import com.example.construction_management.dto.response.PaymentSummaryResponse;
 import com.example.construction_management.entity.*;
+import com.example.construction_management.enums.OrderStatus;
 import com.example.construction_management.enums.PaymentMethod;
 import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
@@ -69,24 +70,12 @@ public class PaymentService {
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-        // ✅ FIX: Tính remainingDebt an toàn, xử lý null
-        BigDecimal remainingDebt = calculateRemainingDebt(order);
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.ORDER_CANCELLED);
+        }
 
         // 2. Validate payment amount
-        if (request.getAmount() == null) {
-            throw new IllegalArgumentException("Số tiền thanh toán không được để trống");
-        }
-
-        if (request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Số tiền thanh toán phải lớn hơn 0");
-        }
-
-        if (request.getAmount().compareTo(remainingDebt) > 0) {
-            throw new IllegalArgumentException(
-                    String.format("Số tiền thanh toán (%s) vượt quá công nợ còn lại (%s)",
-                            request.getAmount(), remainingDebt)
-            );
-        }
+        requireValidAmount(request.getAmount(), order.outstandingAmount());
 
         // 3. Get current user
         User user = currentAccount.require();
@@ -135,20 +124,18 @@ public class PaymentService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_EXITS));
     }
 
-    /**
-     * ✅ FIX: Tính remainingDebt an toàn, xử lý trường hợp null
-     */
-    private BigDecimal calculateRemainingDebt(Order order) {
-        // Nếu remainingDebt đã có giá trị, sử dụng nó
-        if (order.getRemainingDebt() != null) {
-            return order.getRemainingDebt();
+    private void requireValidAmount(BigDecimal amount, BigDecimal outstanding) {
+        ErrorCode error;
+        // Cột tiền chỉ giữ hai số lẻ: 0,001 sẽ được lưu thành phiếu thu 0 đồng
+        if (amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2) {
+            error = ErrorCode.INVALID_PAYMENT_AMOUNT;
+        } else if (amount.compareTo(outstanding) > 0) {
+            error = ErrorCode.PAYMENT_EXCEEDS_DEBT;
+        } else {
+            return;
         }
-
-        // Nếu null, tính từ total - paidAmount
-        BigDecimal total = order.getTotal() != null ? order.getTotal() : BigDecimal.ZERO;
-        BigDecimal paidAmount = order.getPaidAmount() != null ? order.getPaidAmount() : BigDecimal.ZERO;
-
-        return total.subtract(paidAmount);
+        throw new BusinessException(error,
+                error.getMessage() + ". Còn nợ: " + outstanding.stripTrailingZeros().toPlainString());
     }
 
     /**

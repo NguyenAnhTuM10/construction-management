@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 public class CategoryDTO {
 
-    @NotBlank(message = "Category name is required")
-    @Size(max = 100)
+    @NotBlank(message = "CATEGORY_NAME_INVALID")
+    @Size(max = 100, message = "CATEGORY_NAME_INVALID")
     private String name;
 }

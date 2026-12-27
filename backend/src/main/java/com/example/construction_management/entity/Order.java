@@ -4,6 +4,7 @@ import com.example.construction_management.enums.OrderStatus;
 import com.example.construction_management.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -12,7 +13,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Chỉ ghi cột đã đổi: sửa đơn đúng lúc kế toán thu tiền thì số đã thu không bị ghi đè về giá trị cũ. */
 @Entity
+@DynamicUpdate
 @Table(name = "orders")
 @Getter
 @Setter
@@ -64,7 +67,8 @@ public class Order {
     @Builder.Default
     private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    // Không cascade: phiếu thu là chứng từ tiền, xóa đơn không được kéo theo
+    @OneToMany(mappedBy = "order")
     @Builder.Default
     private List<Payment> payments = new ArrayList<>();
 
@@ -131,15 +135,14 @@ public class Order {
         payment.setOrder(this);
     }
 
-    /**
-     * ✅ THÊM: Helper method để lấy remainingDebt an toàn
-     */
-    public BigDecimal getRemainingDebtSafe() {
-        if (this.remainingDebt != null) {
-            return this.remainingDebt;
-        }
-        BigDecimal currentTotal = this.total != null ? this.total : BigDecimal.ZERO;
-        BigDecimal currentPaidAmount = this.paidAmount != null ? this.paidAmount : BigDecimal.ZERO;
-        return currentTotal.subtract(currentPaidAmount);
+    /** Đơn cũ có thể để trống cột này. */
+    public BigDecimal paidAmountOrZero() {
+        return paidAmount != null ? paidAmount : BigDecimal.ZERO;
+    }
+
+    /** Số còn nợ: tổng tiền trừ đã trả, không âm. */
+    public BigDecimal outstandingAmount() {
+        BigDecimal currentTotal = total != null ? total : BigDecimal.ZERO;
+        return currentTotal.subtract(paidAmountOrZero()).max(BigDecimal.ZERO);
     }
 }
