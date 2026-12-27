@@ -35,13 +35,13 @@ public class JwtTokenService implements TokenService {
     }
 
     @Override
-    public String issueAccessToken(String username) {
-        return issue(username, ACCESS, properties.accessTokenTtl());
+    public String issueAccessToken(Long accountId) {
+        return issue(accountId, ACCESS, properties.accessTokenTtl());
     }
 
     @Override
-    public String issueRefreshToken(String username) {
-        return issue(username, REFRESH, properties.refreshTokenTtl());
+    public String issueRefreshToken(Long accountId) {
+        return issue(accountId, REFRESH, properties.refreshTokenTtl());
     }
 
     @Override
@@ -50,21 +50,21 @@ public class JwtTokenService implements TokenService {
     }
 
     @Override
-    public Optional<String> readAccessToken(String token) {
+    public Optional<Long> readAccessToken(String token) {
         return read(token, ACCESS);
     }
 
     @Override
-    public Optional<String> readRefreshToken(String token) {
+    public Optional<Long> readRefreshToken(String token) {
         return read(token, REFRESH);
     }
 
-    private String issue(String username, String type, Duration lifetime) {
+    private String issue(Long accountId, String type, Duration lifetime) {
         Instant now = Instant.now();
         return Jwts.builder()
                 // Mã ngẫu nhiên để hai token phát trong cùng một giây vẫn khác nhau
                 .id(randomId())
-                .subject(username)
+                .subject(accountId.toString())
                 .claim(TYPE_CLAIM, type)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(lifetime)))
@@ -72,11 +72,11 @@ public class JwtTokenService implements TokenService {
                 .compact();
     }
 
-    private Optional<String> read(String token, String expectedType) {
+    private Optional<Long> read(String token, String expectedType) {
         try {
             Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
             return expectedType.equals(claims.get(TYPE_CLAIM))
-                    ? Optional.ofNullable(claims.getSubject())
+                    ? Optional.of(Long.valueOf(claims.getSubject()))
                     : Optional.empty();
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();

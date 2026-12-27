@@ -58,8 +58,8 @@ public enum ErrorCode {
     // -------------------------------------------------------------------------
     USER_UNAUTHENTICATED(3001, "Người dùng chưa xác thực (cần đăng nhập)", HttpStatus.UNAUTHORIZED),
     USER_UNAUTHORIZE(3002, "Người dùng không có quyền truy cập", HttpStatus.FORBIDDEN),
-    WRONG_PASSWORD(3003, "Mật khẩu không đúng", HttpStatus.UNAUTHORIZED),
-    NOT_MATHES_PASSWORD(3004, "Mật khẩu mới và mật khẩu xác nhận không khớp", HttpStatus.UNAUTHORIZED),
+    WRONG_PASSWORD(3003, "Mật khẩu không đúng", HttpStatus.BAD_REQUEST),
+    NOT_MATHES_PASSWORD(3004, "Mật khẩu mới và mật khẩu xác nhận không khớp", HttpStatus.BAD_REQUEST),
     INVALID_CREDENTIALS(3005, "Sai tên đăng nhập hoặc mật khẩu",HttpStatus.UNAUTHORIZED),
     ACCOUNT_LOCKED(3006, "Tài khoản đã bị khóa", HttpStatus.FORBIDDEN),
     LAST_ADMIN(3007, "Không thể hạ quyền ADMIN cuối cùng", HttpStatus.CONFLICT),
