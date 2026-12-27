@@ -1,6 +1,6 @@
--- V1: schema goc, lay nguyen tu database do Hibernate (ddl-auto: update) tao o commit 1fc6222.
--- Database cu da co cac bang nay nen duoc danh dau (baseline) la da chay V1, khong chay lai file nay.
--- Khong sua file nay. Moi thay doi schema la mot migration moi.
+-- V1: schema gốc, lấy nguyên từ database do Hibernate (ddl-auto: update) tạo ở commit 1fc6222.
+-- Database cũ đã có các bảng này nên được đánh dấu (baseline) là đã qua V1, không chạy lại file này.
+-- Không sửa file này. Mỗi thay đổi schema là một migration mới.
 
 SET FOREIGN_KEY_CHECKS = 0;
 
