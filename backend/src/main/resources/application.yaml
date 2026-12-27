@@ -47,9 +47,9 @@ logging:
   level:
     root: INFO
     org.hibernate.SQL: ${HIBERNATE_SQL_LOG:INFO}
-    org.hibernate.type.descriptor.sql.BasicBinder: ${HIBERNATE_BINDER_LOG:WARN}
+    org.hibernate.orm.jdbc.bind: ${HIBERNATE_BINDER_LOG:WARN}
     # Thông báo của MySQL kèm giá trị người dùng nhập (ví dụ email trùng); lỗi đã được GlobalExceptionHandler ghi lại
-    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+    org.hibernate.orm.jdbc.error: "OFF"
 
 springdoc:
   api-docs:

@@ -61,6 +61,19 @@ class SecretsInLogTest extends ApiTest {
         assertThat(output.getAll()).as("password hash").doesNotContain("$2a$10$").doesNotContain("$2b$10$");
     }
 
+    /** MySQL kèm giá trị bị trùng trong thông báo lỗi; Hibernate ghi nó ra log bằng một logger đổi tên theo phiên bản. */
+    @Test
+    void aValueRejectedAsDuplicateIsNeverLogged(CapturedOutput output) {
+        String admin = tokenFor("ADMIN");
+        String taken = TestData.unique("TRUNG_");
+        jdbc.update("UPDATE warehouses SET code = ? WHERE id = ?", taken, data.warehouse());
+
+        Reply reply = api.put("/warehouses/" + data.warehouse(), admin, Map.of("code", taken, "name", "Kho trùng mã"));
+
+        assertThat(reply.status()).as("%s", reply).isEqualTo(409);
+        assertThat(output.getAll()).contains("DataIntegrityViolationException").doesNotContain(taken);
+    }
+
     private static void assertOk(Reply reply) {
         assertThat(reply.is2xx()).as(reply.toString()).isTrue();
     }
