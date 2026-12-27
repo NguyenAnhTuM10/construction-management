@@ -1,18 +1,25 @@
-spring:
+# Cấu hình chung, dùng cho mọi môi trường. Riêng máy lập trình thêm application-dev.yaml (SPRING_PROFILES_ACTIVE=dev).
+app:
   jwt:
-    secret: ${JWT_SECRET:mySecretKeyForJWTTokenGenerationAndValidation12345678901234567890}
-    access-token-expiration: 86400000
-    refresh-token-expiration: 604800000
+    # Bắt buộc ngoài dev, ít nhất 32 byte
+    secret: ${JWT_SECRET:}
+    access-token-ttl: 24h
+    refresh-token-ttl: 7d
+  cors:
+    # Danh sách origin cách nhau bằng dấu phẩy. Để trống thì không origin nào được gọi.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  bootstrap-admin:
+    # Chỉ dùng khi database chưa có ADMIN nào
+    username: ${BOOTSTRAP_ADMIN_USERNAME:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
 
+spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/construction_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
     username: ${SPRING_DATASOURCE_USERNAME:root}
     password: ${SPRING_DATASOURCE_PASSWORD:1234}
     driver-class-name: com.mysql.cj.jdbc.Driver
-
-
-  profiles:
-    active: dev
 
   jpa:
     hibernate:
@@ -37,21 +44,18 @@ logging:
     root: INFO
     org.hibernate.SQL: ${HIBERNATE_SQL_LOG:INFO}
     org.hibernate.type.descriptor.sql.BasicBinder: ${HIBERNATE_BINDER_LOG:WARN}
+    # Thông báo của MySQL kèm giá trị người dùng nhập (ví dụ email trùng); lỗi đã được GlobalExceptionHandler ghi lại
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
 
 springdoc:
   api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
     path: /swagger-ui.html
     disable-swagger-default-url: true
 
 ai-service:
   base-url: ${AI_SERVICE_URL:http://localhost:8000}
   timeout-seconds: ${AI_SERVICE_TIMEOUT:60}
-
-
-
-
-
-
-

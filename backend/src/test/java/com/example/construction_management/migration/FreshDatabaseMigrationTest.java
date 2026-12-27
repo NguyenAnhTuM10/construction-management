@@ -55,8 +55,6 @@ class FreshDatabaseMigrationTest extends MySqlContainerTest {
 
     @Test
     void roleNamesAreUnique() {
-        database.execute("INSERT INTO roles (name) VALUES ('SALE')");
-
         assertThatThrownBy(() -> database.execute("INSERT INTO roles (name) VALUES ('SALE')"))
                 .isInstanceOf(DuplicateKeyException.class);
     }

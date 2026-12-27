@@ -1,0 +1,23 @@
+{
+ "/employees": "employees.json",
+ "/employees/1": "employee.json",
+ "/orders": "orders.json",
+ "/orders/1": "order.json",
+ "/products": "products.json",
+ "/products/1": "product.json",
+ "/categories": "categories.json",
+ "/customers": "customers.json",
+ "/payments": "payments.json",
+ "/payments/1": "payment.json",
+ "/salaries": "salaries.json",
+ "/salaries/1": "salary.json",
+ "/inventory/balances": "balances.json",
+ "/inventory/transactions": "transactions.json",
+ "/inventory/transactions/1": "transaction.json",
+ "/warehouses": "warehouses.json",
+ "/suppliers": "suppliers.json",
+ "/user/me": "me.json",
+ "/reports/debt/customers": "debt.json",
+ "/reports/inventory/summary": "stock-report.json",
+ "/reports/revenue/by-employee": "revenue-by-employee.json"
+}

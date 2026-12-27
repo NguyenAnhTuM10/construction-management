@@ -58,7 +58,7 @@ const TaskDetailModal = ({ visible, task, onCancel, onStatusChange, onEdit }) =>
       onCancel={onCancel}
       width={800}
       footer={[
-        <Button key="edit" icon={<EditOutlined />} onClick={onEdit}>Sửa</Button>,
+        onEdit && <Button key="edit" icon={<EditOutlined />} onClick={onEdit}>Sửa</Button>,
         ...(nextStatus ? [
           <Button 
             key="next" 
@@ -212,7 +212,8 @@ const TaskDetailModal = ({ visible, task, onCancel, onStatusChange, onEdit }) =>
         <Card size="small" title="Chuyển trạng thái nhanh" style={{ marginTop: 16 }}>
           <Space wrap>
             {Object.entries(TASK_STATUS).map(([key, value]) => (
-              key !== 'CANCELLED' && (
+              // Server chỉ nhận IN_PROGRESS, REVIEW, COMPLETED
+              !['CANCELLED', 'TODO'].includes(key) && (
                 <Button
                   key={key}
                   type={task.status === key ? 'primary' : 'default'}

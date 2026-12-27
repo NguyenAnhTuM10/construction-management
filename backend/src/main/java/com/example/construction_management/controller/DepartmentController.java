@@ -1,10 +1,11 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.request.DepartmentDTO;
 import com.example.construction_management.dto.request.DepartmentRequest;
 import com.example.construction_management.entity.Department;
 
-import com.example.construction_management.repository.DepartmentRepository;
 import com.example.construction_management.service.DepartmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,18 +14,20 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@AllowedRoles(RoleName.ADMIN)
 @RequestMapping("/departments")
 @RequiredArgsConstructor
 public class DepartmentController {
 
-    private final DepartmentRepository departmentRepository;
     private final DepartmentService departmentService;
 
+    @AllowedRoles({RoleName.ADMIN, RoleName.ACCOUNTANT})
     @GetMapping
     public ResponseEntity<List<DepartmentDTO>> getAll() {
         return ResponseEntity.ok(departmentService.getAll());
     }
 
+    @AllowedRoles({RoleName.ADMIN, RoleName.ACCOUNTANT})
     @GetMapping("/{id}")
     public ResponseEntity<DepartmentDTO> getById(@PathVariable Long id) {
         return ResponseEntity.ok(departmentService.getById(id));

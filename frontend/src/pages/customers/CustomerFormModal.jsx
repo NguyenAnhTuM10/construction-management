@@ -35,8 +35,8 @@ const CustomerFormModal = ({ visible, customer, onCancel, onSuccess }) => {
         onSuccess(values);
         setLoading(false);
       }, 500);
-    } catch (error) {
-      console.error('Validation error:', error);
+    } catch {
+      // Ant Form đã tự hiện lỗi dưới từng ô
     }
   };
 

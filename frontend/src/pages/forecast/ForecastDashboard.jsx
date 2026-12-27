@@ -14,8 +14,7 @@ import {
   Tooltip as ChartTooltip, ResponsiveContainer, Cell,
 } from 'recharts';
 import { PageHeader } from '../../components/common';
-import { useAuth } from '../../hooks/useAuth';
-import { ROLES } from '../../utils/constants';
+import { usePermission } from '../../hooks/usePermission';
 import { formatNumber } from '../../utils/formatters';
 import forecastApi from '../../api/forecastApi';
 
@@ -421,8 +420,8 @@ const ExpandedRow = ({ record }) => {
 // ─────────────────────────── Main Page ───────────────────────────────────────
 
 const ForecastDashboard = () => {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole([ROLES.ADMIN]);
+  const { can } = usePermission();
+  const canRun = can('forecast.run');
 
   const [loading, setLoading]       = useState(true);
   const [triggering, setTriggering] = useState(false);
@@ -655,7 +654,7 @@ const ForecastDashboard = () => {
         }
         breadcrumbs={[{ title: 'Kho hàng', path: '/warehouses' }, { title: 'Dự Báo AI' }]}
         extra={
-          isAdmin && (
+          canRun && (
             <Button
               type="primary"
               icon={<ReloadOutlined spin={triggering} />}
@@ -682,7 +681,7 @@ const ForecastDashboard = () => {
             </span>
           }
           action={
-            isAdmin && (
+            canRun && (
               <Button size="small" danger onClick={handleTrigger}>
                 Xem chi tiết
               </Button>
@@ -756,7 +755,7 @@ const ForecastDashboard = () => {
             <Text code style={{ display: 'block', marginBottom: 8 }}>
               cd scripts && python seed_historical_data.py
             </Text>
-            {isAdmin && (
+            {canRun && (
               <>
                 <Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
                   Bước 2: Nhấn nút bên dưới để chạy AI forecast

@@ -1,5 +1,8 @@
 package com.example.construction_management.service;
 
+import com.example.construction_management.identity.application.CurrentAccountService;
+import com.example.construction_management.identity.domain.User;
+
 import com.example.construction_management.dto.request.PaymentRequest;
 import com.example.construction_management.dto.response.PaymentResponse;
 import com.example.construction_management.dto.response.PaymentSummaryResponse;
@@ -10,7 +13,6 @@ import com.example.construction_management.exception.ErrorCode;
 import com.example.construction_management.mapper.PaymentMapper;
 import com.example.construction_management.repository.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +26,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
-    private final UserRepository userRepository;
+    private final CurrentAccountService currentAccount;
     private final PaymentMapper paymentMapper;
 
     public List<PaymentSummaryResponse> getAllPayments() {
@@ -87,9 +89,7 @@ public class PaymentService {
         }
 
         // 3. Get current user
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        User user = currentAccount.require();
 
         // 4. Create payment
         Payment payment = Payment.builder()

@@ -16,6 +16,8 @@ import PaymentFormModal from './PaymentFormModal';
 import PaymentDetailModal from './PaymentDetailModal';
 import paymentApi from '../../api/paymentApi';
 import orderApi from '../../api/orderApi';
+import { usePermission } from '../../hooks/usePermission';
+import { loadIf } from '../../utils/loadIf';
 
 const { RangePicker } = DatePicker;
 const { Text } = Typography;
@@ -37,6 +39,9 @@ const PaymentList = () => {
   const [formModalVisible, setFormModalVisible] = useState(false);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
+  const { can } = usePermission();
+  const canCreate = can('payments.create');
+  const canCancel = can('payments.cancel');
 
   useEffect(() => {
     fetchData();
@@ -47,14 +52,13 @@ const PaymentList = () => {
     try {
       const [paymentsRes, ordersRes] = await Promise.all([
         paymentApi.getAll(),
-        orderApi.getAll()
+        loadIf(canCreate, orderApi.getAll)
       ]);
       const paymentsData = paymentsRes.data || paymentsRes;
       const ordersData = ordersRes.data || ordersRes;
       setPayments(Array.isArray(paymentsData) ? paymentsData : []);
       setOrders(Array.isArray(ordersData) ? ordersData : []);
     } catch (error) {
-      console.error('Fetch error:', error);
       message.error(error.message || 'Không thể tải dữ liệu');
     } finally {
       setLoading(false);
@@ -183,14 +187,16 @@ const PaymentList = () => {
           <Tooltip title="Xem chi tiết">
             <Button type="text" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)} />
           </Tooltip>
-          <Popconfirm
-            title="Xác nhận xóa phiếu thu?"
-            onConfirm={() => handleDelete(record)}
-            okText="Xóa"
-            cancelText="Hủy"
-          >
-            <Button type="text" danger icon={<DeleteOutlined />} />
-          </Popconfirm>
+          {canCancel && (
+            <Popconfirm
+              title="Xác nhận xóa phiếu thu?"
+              onConfirm={() => handleDelete(record)}
+              okText="Xóa"
+              cancelText="Hủy"
+            >
+              <Button type="text" danger icon={<DeleteOutlined />} />
+            </Popconfirm>
+          )}
         </Space>
       )
     }
@@ -207,7 +213,7 @@ const PaymentList = () => {
         extra={
           <Space>
             <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>Tạo phiếu thu</Button>
+            {canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>Tạo phiếu thu</Button>}
           </Space>
         }
       />
@@ -270,12 +276,14 @@ const PaymentList = () => {
         />
       </Card>
 
-      <PaymentFormModal
-        visible={formModalVisible}
-        orders={orders.filter(o => (o.total || 0) - (o.paidAmount || 0) > 0)}
-        onCancel={() => setFormModalVisible(false)}
-        onSuccess={handleFormSuccess}
-      />
+      {canCreate && (
+        <PaymentFormModal
+          visible={formModalVisible}
+          orders={orders.filter(o => (o.total || 0) - (o.paidAmount || 0) > 0)}
+          onCancel={() => setFormModalVisible(false)}
+          onSuccess={handleFormSuccess}
+        />
+      )}
 
       <PaymentDetailModal
         visible={detailModalVisible}

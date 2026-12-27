@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { message } from 'antd';
 import { authApi } from '../api';
-import { ROLES } from '../utils/constants';
 import { 
   saveAuthData, 
   clearAuthData, 
@@ -10,6 +9,12 @@ import {
   getUser,
   setUser as setStoredUser
 } from '../utils/storage';
+import { STORAGE_KEYS } from '../utils/constants';
+
+const LOGIN_ERRORS = {
+  401: 'Tên đăng nhập hoặc mật khẩu không đúng.',
+  403: 'Tài khoản của bạn đã bị khóa.',
+};
 
 // Tạo context
 const AuthContext = createContext(null);
@@ -20,27 +25,16 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Kiểm tra authentication khi app load
+  // Tải lại trang: thông tin và vai trò lấy từ server, không tin localStorage
   useEffect(() => {
     const initAuth = async () => {
-      const token = getAccessToken();
-      const storedUser = getUser();
-
-      if (token && storedUser) {
-        // Có token trong storage - verify với server
+      if (getAccessToken()) {
         try {
           const response = await authApi.getMyInfo();
-          // API trả về ApiResponse<UserResponse>
-          const userData = response.data?.data || response.data;
-
-          setUser({
-            ...storedUser,
-            ...userData
-          });
+          setUser(response.data?.data || response.data);
           setIsAuthenticated(true);
-        } catch (error) {
-          console.error('Token validation failed:', error);
-          // Token không hợp lệ - axiosClient đã xử lý clear & dispatch event
+        } catch {
+          // axiosClient đã xử lý phiên hết hạn
           setUser(null);
           setIsAuthenticated(false);
         }
@@ -63,6 +57,18 @@ export const AuthProvider = ({ children }) => {
     window.addEventListener('auth:sessionExpired', handleSessionExpired);
     return () => window.removeEventListener('auth:sessionExpired', handleSessionExpired);
   }, []);
+
+  // Tab khác đăng nhập bằng tài khoản khác hoặc đăng xuất: tải lại để không còn menu và dữ liệu của người trước
+  useEffect(() => {
+    const handleOtherTab = (event) => {
+      if (event.key === STORAGE_KEYS.USER && getUser()?.username !== user?.username) {
+        window.location.reload();
+      }
+    };
+
+    window.addEventListener('storage', handleOtherTab);
+    return () => window.removeEventListener('storage', handleOtherTab);
+  }, [user?.username]);
 
   // Login function
   const login = useCallback(async (credentials) => {
@@ -95,23 +101,13 @@ export const AuthProvider = ({ children }) => {
       
       message.success('Đăng nhập thành công!');
       
-      return { success: true, role: loginData.role };
+      return { success: true };
     } catch (error) {
-      console.error('Login error:', error);
-      
-      // Xử lý lỗi cụ thể từ API
-      let errorMessage = 'Đăng nhập thất bại. Vui lòng thử lại.';
-      
-      if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error.response?.status === 401) {
-        errorMessage = 'Tên đăng nhập hoặc mật khẩu không đúng.';
-      } else if (error.response?.status === 403) {
-        errorMessage = 'Tài khoản của bạn đã bị khóa.';
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-      
+      // Ưu tiên thông báo của server (sai mật khẩu, tài khoản bị khóa)
+      const errorMessage = error.data?.message
+        || LOGIN_ERRORS[error.status]
+        || 'Đăng nhập thất bại. Vui lòng thử lại.';
+
       return { success: false, error: errorMessage };
     } finally {
       setLoading(false);
@@ -127,8 +123,8 @@ export const AuthProvider = ({ children }) => {
         // Gọi API logout
         await authApi.logout(refreshToken);
       }
-    } catch (error) {
-      console.error('Logout API error:', error);
+    } catch {
+      // Server không nhận được thì vẫn đăng xuất ở máy này
     } finally {
       // Luôn clear local data dù API có lỗi
       clearAuthData();
@@ -147,29 +143,6 @@ export const AuthProvider = ({ children }) => {
     });
   }, []);
 
-  // Check if user has specific role
-  const hasRole = useCallback((roles) => {
-    if (!user || !user.role) return false;
-    
-    const roleArray = Array.isArray(roles) ? roles : [roles];
-    return roleArray.includes(user.role);
-  }, [user]);
-
-  // Check if user is admin
-  const isAdmin = useCallback(() => {
-    return hasRole(ROLES.ADMIN);
-  }, [hasRole]);
-
-  // Check if user is sale
-  const isSale = useCallback(() => {
-    return hasRole(ROLES.SALE);
-  }, [hasRole]);
-
-  // Check if user is accountant
-  const isAccountant = useCallback(() => {
-    return hasRole(ROLES.ACCOUNTANT);
-  }, [hasRole]);
-
   // Context value
   const value = {
     user,
@@ -177,11 +150,7 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated,
     login,
     logout,
-    updateUser,
-    hasRole,
-    isAdmin,
-    isSale,
-    isAccountant
+    updateUser
   };
 
   return (

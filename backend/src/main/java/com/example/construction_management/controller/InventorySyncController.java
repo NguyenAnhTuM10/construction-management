@@ -1,5 +1,7 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.service.InventoryBalanceService;
 import com.example.construction_management.service.InventoryBalanceService.StockDiscrepancy;
@@ -7,12 +9,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
+@AllowedRoles({RoleName.ADMIN, RoleName.WAREHOUSE})
 @RequestMapping("/inventory/sync")
 @RequiredArgsConstructor
 @Tag(name = "Inventory Sync", description = "Endpoints để đồng bộ tồn kho giữa InventoryBalance và Product")
@@ -24,7 +26,6 @@ public class InventorySyncController {
      * Đồng bộ tồn kho cho một sản phẩm cụ thể
      */
     @PostMapping("/product/{productId}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('WAREHOUSE_MANAGER')")
     @Operation(summary = "Đồng bộ tồn kho cho một sản phẩm",
             description = "Tính lại tổng tồn kho của sản phẩm dựa trên tất cả các kho")
     public ResponseEntity<ApiResponse<String>> syncProductStock(@PathVariable Long productId) {
@@ -38,7 +39,6 @@ public class InventorySyncController {
      * Đồng bộ tồn kho cho TẤT CẢ sản phẩm
      */
     @PostMapping("/all")
-    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Đồng bộ tồn kho cho tất cả sản phẩm",
             description = "Tính lại tổng tồn kho cho tất cả sản phẩm dựa trên dữ liệu từ các kho")
     public ResponseEntity<ApiResponse<SyncResult>> syncAllStocks() {
@@ -51,7 +51,6 @@ public class InventorySyncController {
      * Kiểm tra các sản phẩm có tồn kho không khớp
      */
     @GetMapping("/check")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('WAREHOUSE_MANAGER')")
     @Operation(summary = "Kiểm tra chênh lệch tồn kho",
             description = "Liệt kê các sản phẩm có tồn kho trong Product không khớp với tổng InventoryBalance")
     public ResponseEntity<ApiResponse<List<StockDiscrepancy>>> checkDiscrepancies() {
@@ -65,6 +64,7 @@ public class InventorySyncController {
     @GetMapping("/product/{productId}/total")
     @Operation(summary = "Lấy tổng tồn kho của sản phẩm",
             description = "Tính tổng số lượng tồn kho của sản phẩm từ tất cả các kho")
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     public ResponseEntity<ApiResponse<ProductStockInfo>> getTotalStock(@PathVariable Long productId) {
         Integer totalStock = balanceService.getTotalStockByProduct(productId);
         return ResponseEntity.ok(ApiResponse.success(

@@ -8,6 +8,8 @@ import {
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/common';
+import { usePermission } from '../../hooks/usePermission';
+import { canVisit } from '../../routes/navigation';
 
 const { Title, Text } = Typography;
 
@@ -62,8 +64,23 @@ const REPORT_CATEGORIES = [
   },
 ];
 
+const QUICK_LINKS = [
+  { title: 'Doanh thu', path: '/reports/revenue', icon: <BarChartOutlined />, type: 'primary' },
+  { title: 'Công nợ', path: '/reports/debt', icon: <WalletOutlined /> },
+  { title: 'Tồn kho', path: '/reports/stock', icon: <InboxOutlined /> },
+  { title: 'Đơn hàng', path: '/reports/orders', icon: <ShoppingCartOutlined /> },
+  { title: 'KPI nhân viên', path: '/reports/kpi', icon: <TeamOutlined /> },
+];
+
 const ReportList = () => {
   const navigate = useNavigate();
+  const { can } = usePermission();
+  // Chỉ hiện báo cáo mở được; nhóm rỗng thì ẩn cả nhóm
+  const isVisible = (report) => canVisit(can, report.path);
+  const quickLinks = QUICK_LINKS.filter(isVisible);
+  const categories = REPORT_CATEGORIES
+    .map((category) => ({ ...category, reports: category.reports.filter(isVisible) }))
+    .filter((category) => category.reports.length > 0);
 
   return (
     <div>
@@ -79,27 +96,17 @@ const ReportList = () => {
           <RiseOutlined /> Truy cập nhanh
         </Title>
         <Space wrap>
-          <Button type="primary" icon={<BarChartOutlined />} onClick={() => navigate('/reports/revenue')}>
-            Doanh thu
-          </Button>
-          <Button icon={<WalletOutlined />} onClick={() => navigate('/reports/debt')}>
-            Công nợ
-          </Button>
-          <Button icon={<InboxOutlined />} onClick={() => navigate('/reports/stock')}>
-            Tồn kho
-          </Button>
-          <Button icon={<ShoppingCartOutlined />} onClick={() => navigate('/reports/orders')}>
-            Đơn hàng
-          </Button>
-          <Button icon={<TeamOutlined />} onClick={() => navigate('/reports/kpi')}>
-            KPI nhân viên
-          </Button>
+          {quickLinks.map((link) => (
+            <Button key={link.path} type={link.type} icon={link.icon} onClick={() => navigate(link.path)}>
+              {link.title}
+            </Button>
+          ))}
         </Space>
       </Card>
 
       {/* Report Categories */}
       <Row gutter={[24, 24]}>
-        {REPORT_CATEGORIES.map(category => (
+        {categories.map(category => (
           <Col xs={24} lg={12} key={category.key}>
             <Card
               title={

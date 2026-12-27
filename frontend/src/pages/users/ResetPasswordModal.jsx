@@ -45,7 +45,6 @@ const ResetPasswordModal = ({ visible, user, onCancel, onSuccess }) => {
       setGeneratedPassword('');
       onSuccess();
     } catch (err) {
-      console.error('Reset password error:', err);
       const errorMsg = err.response?.data?.message || err.message || 'Có lỗi xảy ra';
       setError(errorMsg);
     } finally {

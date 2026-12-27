@@ -14,6 +14,7 @@ import { PageHeader, Loading } from '../../components/common';
 import { formatCurrency } from '../../utils/formatters';
 import CustomerFormModal from './CustomerFormModal';
 import customerApi from '../../api/customerApi';
+import { usePermission } from '../../hooks/usePermission';
 
 const { Text } = Typography;
 
@@ -23,6 +24,9 @@ const CustomerList = () => {
   const [searchText, setSearchText] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
+  const { can } = usePermission();
+  const canEdit = can('customers.edit');
+  const canDelete = can('customers.delete');
 
   useEffect(() => {
     fetchCustomers();
@@ -35,7 +39,6 @@ const CustomerList = () => {
       const data = res.data || res;
       setCustomers(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error('Fetch error:', error);
       message.error(error.message || 'Không thể tải danh sách khách hàng');
     } finally {
       setLoading(false);
@@ -165,30 +168,34 @@ const CustomerList = () => {
       ),
       sorter: (a, b) => (a.debt || 0) - (b.debt || 0)
     },
-    {
+    (canEdit || canDelete) && {
       title: 'Thao tác',
       key: 'actions',
       width: 100,
       render: (_, record) => (
         <Space size="small">
-          <Tooltip title="Sửa">
-            <Button type="text" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Tooltip title={(record.debt || 0) > 0 ? 'Không thể xóa (còn nợ)' : 'Xóa'}>
-            <Popconfirm
-              title="Xác nhận xóa khách hàng này?"
-              onConfirm={() => handleDelete(record)}
-              okText="Xóa"
-              cancelText="Hủy"
-              disabled={(record.debt || 0) > 0}
-            >
-              <Button type="text" danger icon={<DeleteOutlined />} disabled={(record.debt || 0) > 0} />
-            </Popconfirm>
-          </Tooltip>
+          {canEdit && (
+            <Tooltip title="Sửa">
+              <Button type="text" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip title={(record.debt || 0) > 0 ? 'Không thể xóa (còn nợ)' : 'Xóa'}>
+              <Popconfirm
+                title="Xác nhận xóa khách hàng này?"
+                onConfirm={() => handleDelete(record)}
+                okText="Xóa"
+                cancelText="Hủy"
+                disabled={(record.debt || 0) > 0}
+              >
+                <Button type="text" danger icon={<DeleteOutlined />} disabled={(record.debt || 0) > 0} />
+              </Popconfirm>
+            </Tooltip>
+          )}
         </Space>
       )
     }
-  ];
+  ].filter(Boolean);
 
   if (loading) return <Loading tip="Đang tải danh sách khách hàng..." />;
 
@@ -201,7 +208,7 @@ const CustomerList = () => {
         extra={
           <Space>
             <Button icon={<ReloadOutlined />} onClick={fetchCustomers}>Làm mới</Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>Thêm khách hàng</Button>
+            {canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>Thêm khách hàng</Button>}
           </Space>
         }
       />
@@ -250,12 +257,14 @@ const CustomerList = () => {
         />
       </Card>
 
-      <CustomerFormModal
-        visible={modalVisible}
-        customer={editingCustomer}
-        onCancel={() => { setModalVisible(false); setEditingCustomer(null); }}
-        onSuccess={handleFormSuccess}
-      />
+      {canEdit && (
+        <CustomerFormModal
+          visible={modalVisible}
+          customer={editingCustomer}
+          onCancel={() => { setModalVisible(false); setEditingCustomer(null); }}
+          onSuccess={handleFormSuccess}
+        />
+      )}
     </div>
   );
 };

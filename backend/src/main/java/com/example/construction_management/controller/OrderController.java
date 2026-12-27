@@ -1,11 +1,15 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 
 import com.example.construction_management.dto.request.OrderCreateRequest;
 import com.example.construction_management.dto.request.OrderStatusUpdateRequest;
 import com.example.construction_management.dto.request.OrderUpdateRequest;
+import com.example.construction_management.dto.response.OrderBasicResponse;
 import com.example.construction_management.dto.response.OrderResponse;
+import com.example.construction_management.shared.security.CurrentUser;
 import com.example.construction_management.dto.response.OrderSummaryResponse;
 import com.example.construction_management.enums.OrderStatus;
 import com.example.construction_management.service.OrderService;
@@ -22,16 +26,19 @@ import java.util.List;
  * REST Controller cho Order
  */
 @RestController
+@AllowedRoles(RoleName.ADMIN)
 @RequestMapping("/orders")
 @RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService orderService;
+    private final CurrentUser currentUser;
 
     /**
      * Lấy tất cả đơn hàng
      * GET /api/orders
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<List<OrderSummaryResponse>> getAllOrders() {
@@ -43,10 +50,15 @@ public class OrderController {
      * Lấy chi tiết đơn hàng theo ID
      * GET /api/orders/{id}
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<OrderResponse> getOrderById(@PathVariable Long id) {
-        OrderResponse order = orderService.getOrderById(id);
+    public ApiResponse<Object> getOrderById(@PathVariable Long id) {
+        OrderResponse full = orderService.getOrderById(id);
+        // Mặc định là bản không có tiền đã thu và công nợ
+        Object order = currentUser.hasAnyRole(RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT)
+                ? full
+                : OrderBasicResponse.from(full);
         return ApiResponse.success(order, "Lấy thông tin đơn hàng thành công");
     }
 
@@ -54,6 +66,7 @@ public class OrderController {
      * Lấy đơn hàng theo khách hàng
      * GET /api/orders/customer/{customerId}
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/customer/{customerId}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<List<OrderSummaryResponse>> getOrdersByCustomer(
@@ -66,6 +79,7 @@ public class OrderController {
      * Lấy đơn hàng theo nhân viên
      * GET /api/orders/employee/{employeeId}
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/employee/{employeeId}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<List<OrderSummaryResponse>> getOrdersByEmployee(
@@ -78,6 +92,7 @@ public class OrderController {
      * Lấy đơn hàng theo trạng thái
      * GET /api/orders/status/{status}
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/status/{status}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<List<OrderSummaryResponse>> getOrdersByStatus(
@@ -90,6 +105,7 @@ public class OrderController {
      * Lấy đơn hàng theo khoảng thời gian
      * GET /api/orders/date-range?start=2024-01-01T00:00:00&end=2024-12-31T23:59:59
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/date-range")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<List<OrderSummaryResponse>> getOrdersByDateRange(
@@ -103,6 +119,7 @@ public class OrderController {
      * Tạo đơn hàng mới
      * POST /api/orders
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE})
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<OrderResponse> createOrder(
@@ -115,6 +132,7 @@ public class OrderController {
      * Cập nhật đơn hàng
      * PUT /api/orders/{id}
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE})
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<OrderResponse> updateOrder(
@@ -141,6 +159,7 @@ public class OrderController {
      * Hủy đơn hàng
      * POST /api/orders/{id}/cancel
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE})
     @PostMapping("/{id}/cancel")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<OrderResponse> cancelOrder(@PathVariable Long id) {
