@@ -1,5 +1,7 @@
 package com.example.construction_management.entity;
 
+import com.example.construction_management.identity.domain.User;
+
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;

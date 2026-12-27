@@ -8,7 +8,9 @@ export const APP_NAME = import.meta.env.VITE_APP_NAME || 'Quản Lý Vật Liệ
 export const ROLES = {
   ADMIN: 'ADMIN',
   SALE: 'SALE', 
-  ACCOUNTANT: 'ACCOUNTANT'
+  ACCOUNTANT: 'ACCOUNTANT',
+  WAREHOUSE: 'WAREHOUSE',
+  USER: 'USER'
 };
 
 // Role Labels (Tiếng Việt)
@@ -16,6 +18,8 @@ export const ROLE_LABELS = {
   [ROLES.ADMIN]: 'Quản trị viên',
   [ROLES.SALE]: 'Nhân viên bán hàng',
   [ROLES.ACCOUNTANT]: 'Kế toán',
+  [ROLES.WAREHOUSE]: 'Nhân viên kho',
+  [ROLES.USER]: 'Nhân viên',
   // Hỗ trợ cả format cũ nếu cần
   'ROLE_ADMIN': 'Quản trị viên',
   'ROLE_SALE': 'Nhân viên bán hàng',

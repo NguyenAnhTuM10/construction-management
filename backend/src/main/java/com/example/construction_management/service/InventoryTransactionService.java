@@ -1,5 +1,8 @@
 package com.example.construction_management.service;
 
+import com.example.construction_management.identity.domain.User;
+import com.example.construction_management.identity.domain.UserRepository;
+
 import com.example.construction_management.dto.request.InventoryTransactionItemRequest;
 import com.example.construction_management.dto.request.InventoryTransactionRequest;
 import com.example.construction_management.dto.response.InventoryTransactionResponse;
