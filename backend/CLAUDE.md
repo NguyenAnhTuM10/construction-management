@@ -25,6 +25,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The app starts on `http://localhost:8080/construction`. Swagger UI: `http://localhost:8080/construction/swagger-ui.html`.
 
+## Database
+
+Flyway owns the schema; Hibernate runs with `ddl-auto: validate`. To change the schema, add `src/main/resources/db/migration/V<n>__name.sql` and update the entity to match. Never edit a migration that has already run.
+
+Before upgrading an existing database, back it up with `mysqldump`: MySQL cannot roll back table changes if a migration fails halfway. Backup and restore commands, and the fix for V2 stopping on duplicate `roles` names, are in the "Database" section of `../README.md`.
+
+`./mvnw verify` needs Docker (tests start their own MySQL); no local MySQL is needed.
+
 ## Architecture Overview
 
 Pure REST API backend (no frontend in this repo). All responses use a shared `ApiResponse<T>` wrapper.
