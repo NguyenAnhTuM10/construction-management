@@ -48,9 +48,9 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
                 .map(header -> header.substring(BEARER.length()));
     }
 
-    private Optional<UserDetails> usableAccount(String username) {
+    private Optional<UserDetails> usableAccount(Long accountId) {
         try {
-            return Optional.of(accounts.loadUserByUsername(username)).filter(UserDetails::isAccountNonLocked);
+            return Optional.of(accounts.loadUserById(accountId)).filter(UserDetails::isAccountNonLocked);
         } catch (UsernameNotFoundException e) {
             return Optional.empty();
         }

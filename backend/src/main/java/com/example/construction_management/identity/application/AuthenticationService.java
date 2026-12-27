@@ -53,10 +53,10 @@ public class AuthenticationService {
     }
 
     private LoginResponse openSession(User user) {
-        String refreshToken = tokenService.issueRefreshToken(user.getUsername());
+        String refreshToken = tokenService.issueRefreshToken(user.getId());
         refreshTokens.save(user, refreshToken);
         return LoginResponse.builder()
-                .accessToken(tokenService.issueAccessToken(user.getUsername()))
+                .accessToken(tokenService.issueAccessToken(user.getId()))
                 .refreshToken(refreshToken)
                 .username(user.getUsername())
                 .role(user.getRole() != null ? user.getRole().getName() : "UNKNOWN")

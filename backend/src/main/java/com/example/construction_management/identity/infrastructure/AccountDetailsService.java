@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /** Adapter: đưa tài khoản của hệ thống về dạng Spring Security hiểu. */
 @Service
@@ -24,8 +25,16 @@ public class AccountDetailsService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản"));
+        return toUserDetails(userRepository.findByUsername(username));
+    }
+
+    @Transactional(readOnly = true)
+    public UserDetails loadUserById(Long id) {
+        return toUserDetails(userRepository.findById(id));
+    }
+
+    private UserDetails toUserDetails(Optional<User> account) {
+        User user = account.orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản"));
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getUsername())
                 .password(user.getPassword())

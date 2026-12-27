@@ -67,4 +67,18 @@ class LockRoleAndDeletionTest extends ApiTest {
     private Reply lock(String admin, Account account, boolean locked) {
         return api.patch("/admin/users/" + account.id() + "/lock", admin, Map.of("locked", locked));
     }
+
+    @Test
+    void aTokenOfADeletedAccountDoesNotOpenANewAccountWithTheSameName() {
+        Account account = data.account("SALE");
+        String oldToken = api.token(account);
+        String admin = tokenFor("ADMIN");
+        assertThat(api.delete("/admin/users/" + account.id(), admin).status()).isEqualTo(200);
+
+        Reply recreated = api.post("/auth/register", admin, Map.of("username", account.username(),
+                "email", account.username() + "@moi.local", "password", "Mat-khau-nguoi-moi", "roleName", "ADMIN"));
+
+        assertThat(recreated.status()).as(recreated.toString()).isEqualTo(200);
+        assertThat(api.get("/auth/me", oldToken).status()).isEqualTo(401);
+    }
 }
