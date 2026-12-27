@@ -1,4 +1,4 @@
-package com.example.construction_management.enums;
+package com.example.construction_management.inventory.domain;
 
 public enum TransactionStatus {
     PENDING,    // Chờ xử lý

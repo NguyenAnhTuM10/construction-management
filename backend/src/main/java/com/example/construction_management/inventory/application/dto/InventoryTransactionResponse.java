@@ -1,7 +1,6 @@
 // InventoryTransactionResponse.java
-package com.example.construction_management.dto.response;
+package com.example.construction_management.inventory.application.dto;
 
-import com.example.construction_management.dto.response.InventoryTransactionItemResponse;
 import lombok.*;
 
 import java.math.BigDecimal;

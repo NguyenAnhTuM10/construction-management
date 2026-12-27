@@ -1,6 +1,6 @@
 
 // InventoryTransactionItemResponse.java
-package com.example.construction_management.dto.response;
+package com.example.construction_management.inventory.application.dto;
 
 import lombok.*;
 

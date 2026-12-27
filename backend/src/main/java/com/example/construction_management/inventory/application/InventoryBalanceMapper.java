@@ -1,9 +1,9 @@
 
 // InventoryBalanceMapper.java
-package com.example.construction_management.mapper;
+package com.example.construction_management.inventory.application;
 
-import com.example.construction_management.dto.response.InventoryBalanceResponse;
-import com.example.construction_management.entity.InventoryBalance;
+import com.example.construction_management.inventory.application.dto.InventoryBalanceResponse;
+import com.example.construction_management.inventory.domain.InventoryBalance;
 import org.mapstruct.*;
 
         import java.math.BigDecimal;

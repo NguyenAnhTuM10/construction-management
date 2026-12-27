@@ -1,10 +1,10 @@
-package com.example.construction_management.controller;
+package com.example.construction_management.inventory.api;
 
 import com.example.construction_management.shared.security.AllowedRoles;
 import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
-import com.example.construction_management.service.InventoryBalanceService;
-import com.example.construction_management.service.InventoryBalanceService.StockDiscrepancy;
+import com.example.construction_management.inventory.application.InventoryBalanceService;
+import com.example.construction_management.inventory.application.InventoryBalanceService.StockDiscrepancy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

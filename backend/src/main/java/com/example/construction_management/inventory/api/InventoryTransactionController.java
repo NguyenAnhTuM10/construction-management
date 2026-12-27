@@ -1,13 +1,13 @@
 
-package com.example.construction_management.controller;
+package com.example.construction_management.inventory.api;
 
 import com.example.construction_management.shared.security.AllowedRoles;
 import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
-import com.example.construction_management.dto.request.InventoryTransactionRequest;
-import com.example.construction_management.dto.response.InventoryTransactionResponse;
-import com.example.construction_management.dto.response.InventoryTransactionSummaryResponse;
-import com.example.construction_management.service.InventoryTransactionService;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionRequest;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionResponse;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionSummaryResponse;
+import com.example.construction_management.inventory.application.InventoryTransactionService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

@@ -1,12 +1,9 @@
 
 
 // InventoryTransactionRepository.java
-package com.example.construction_management.repository;
+package com.example.construction_management.inventory.domain;
 
-import com.example.construction_management.entity.InventoryTransaction;
 
-import com.example.construction_management.enums.TransactionStatus;
-import com.example.construction_management.enums.TransactionType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;

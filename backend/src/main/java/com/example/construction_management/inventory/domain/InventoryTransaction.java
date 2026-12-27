@@ -1,10 +1,11 @@
-package com.example.construction_management.entity;
+package com.example.construction_management.inventory.domain;
+
+import com.example.construction_management.entity.Order;
+import com.example.construction_management.entity.Supplier;
+import com.example.construction_management.entity.Warehouse;
 
 import com.example.construction_management.identity.domain.User;
 
-import com.example.construction_management.enums.TransactionReason;
-import com.example.construction_management.enums.TransactionStatus;
-import com.example.construction_management.enums.TransactionType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;

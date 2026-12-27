@@ -1,10 +1,10 @@
-package com.example.construction_management.controller;
+package com.example.construction_management.inventory.api;
 
 import com.example.construction_management.shared.security.AllowedRoles;
 import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
-import com.example.construction_management.dto.response.InventoryBalanceResponse;
-import com.example.construction_management.service.InventoryBalanceService;
+import com.example.construction_management.inventory.application.dto.InventoryBalanceResponse;
+import com.example.construction_management.inventory.application.InventoryBalanceService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

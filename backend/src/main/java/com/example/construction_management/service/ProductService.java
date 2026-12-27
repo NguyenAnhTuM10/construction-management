@@ -7,7 +7,7 @@ import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
 import com.example.construction_management.mapper.ProductMapper;
 import com.example.construction_management.repository.CategoryRepository;
-import com.example.construction_management.repository.InventoryBalanceRepository;
+import com.example.construction_management.inventory.domain.InventoryBalanceRepository;
 import com.example.construction_management.repository.ProductRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

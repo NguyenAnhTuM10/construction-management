@@ -1,18 +1,21 @@
-package com.example.construction_management.service;
+package com.example.construction_management.inventory.application;
+
+import com.example.construction_management.inventory.domain.InventoryTransaction;
+import com.example.construction_management.inventory.domain.InventoryTransactionItem;
+import com.example.construction_management.inventory.domain.InventoryTransactionRepository;
 
 import com.example.construction_management.identity.application.CurrentAccountService;
 
-import com.example.construction_management.dto.request.InventoryTransactionItemRequest;
-import com.example.construction_management.dto.request.InventoryTransactionRequest;
-import com.example.construction_management.dto.response.InventoryTransactionResponse;
-import com.example.construction_management.dto.response.InventoryTransactionSummaryResponse;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionItemRequest;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionRequest;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionResponse;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionSummaryResponse;
 import com.example.construction_management.entity.*;
-import com.example.construction_management.enums.TransactionReason;
-import com.example.construction_management.enums.TransactionStatus;
-import com.example.construction_management.enums.TransactionType;
+import com.example.construction_management.inventory.domain.TransactionReason;
+import com.example.construction_management.inventory.domain.TransactionStatus;
+import com.example.construction_management.inventory.domain.TransactionType;
 import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
-import com.example.construction_management.mapper.InventoryTransactionMapper;
 import com.example.construction_management.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

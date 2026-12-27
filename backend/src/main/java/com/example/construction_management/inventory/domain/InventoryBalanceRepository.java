@@ -1,7 +1,6 @@
 // InventoryBalanceRepository.java
-package com.example.construction_management.repository;
+package com.example.construction_management.inventory.domain;
 
-import com.example.construction_management.entity.InventoryBalance;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

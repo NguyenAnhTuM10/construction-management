@@ -1,7 +1,13 @@
 
 
 // InventoryTransactionMapper.java
-package com.example.construction_management.mapper;
+package com.example.construction_management.inventory.application;
+
+import com.example.construction_management.inventory.application.dto.InventoryTransactionItemResponse;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionResponse;
+import com.example.construction_management.inventory.application.dto.InventoryTransactionSummaryResponse;
+import com.example.construction_management.inventory.domain.InventoryTransaction;
+import com.example.construction_management.inventory.domain.InventoryTransactionItem;
 
 import com.example.construction_management.dto.response.*;
 import com.example.construction_management.entity.*;

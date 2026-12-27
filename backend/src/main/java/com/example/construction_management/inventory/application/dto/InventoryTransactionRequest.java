@@ -1,5 +1,5 @@
 // InventoryTransactionRequest.java
-package com.example.construction_management.dto.request;
+package com.example.construction_management.inventory.application.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;

@@ -1,4 +1,6 @@
-package com.example.construction_management.entity;
+package com.example.construction_management.inventory.domain;
+
+import com.example.construction_management.entity.Product;
 
 import jakarta.persistence.*;
 import lombok.*;

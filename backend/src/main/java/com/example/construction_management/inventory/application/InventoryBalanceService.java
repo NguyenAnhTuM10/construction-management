@@ -1,13 +1,12 @@
-package com.example.construction_management.service;
+package com.example.construction_management.inventory.application;
 
-import com.example.construction_management.dto.response.InventoryBalanceResponse;
-import com.example.construction_management.entity.InventoryBalance;
+import com.example.construction_management.inventory.application.dto.InventoryBalanceResponse;
+import com.example.construction_management.inventory.domain.InventoryBalance;
 import com.example.construction_management.entity.Product;
 import com.example.construction_management.entity.Warehouse;
 import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
-import com.example.construction_management.mapper.InventoryBalanceMapper;
-import com.example.construction_management.repository.InventoryBalanceRepository;
+import com.example.construction_management.inventory.domain.InventoryBalanceRepository;
 import com.example.construction_management.repository.ProductRepository;
 import com.example.construction_management.repository.WarehouseRepository;
 import lombok.RequiredArgsConstructor;

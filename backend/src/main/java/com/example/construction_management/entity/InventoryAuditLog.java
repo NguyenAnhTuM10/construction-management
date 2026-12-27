@@ -1,5 +1,7 @@
 package com.example.construction_management.entity;
 
+import com.example.construction_management.inventory.domain.InventoryTransaction;
+
 import jakarta.persistence.*;
 import org.springframework.data.annotation.CreatedDate;
 
