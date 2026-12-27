@@ -168,7 +168,7 @@ const OrderList = () => {
     processing: orders.filter(o => ['CONFIRMED', 'PROCESSING', 'SHIPPING'].includes(o.status)).length,
     completed: orders.filter(o => o.status === 'COMPLETED').length,
     totalRevenue: orders.filter(o => o.status === 'COMPLETED').reduce((sum, o) => sum + (o.total || 0), 0),
-    totalDebt: orders.reduce((sum, o) => sum + (o.remainingDebt || 0), 0)
+    totalDebt: orders.reduce((sum, o) => sum + (o.status === 'CANCELLED' ? 0 : o.remainingDebt || 0), 0)
   };
 
   // Action menu for each row
