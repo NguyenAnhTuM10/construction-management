@@ -1,0 +1,23 @@
+# CI cho mọi PR và mọi lần push vào main (AC A9).
+# Hai job chạy song song: test backend trên MySQL thật (Testcontainers) và build frontend.
+# Quy ước: token chỉ đọc, không dùng secret, không -DskipTests, không continue-on-error.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend test
+    runs-on: ubuntu-latest
+    steps: [] # coder điền: checkout@v7, setup-java@v6 (temurin 21, cache maven), ./mvnw -B verify trong backend
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    steps: [] # coder điền: checkout@v7, setup-node@v7 (cache npm theo frontend/package-lock.json), npm ci, npm run build
