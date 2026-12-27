@@ -49,6 +49,15 @@ const userApi = {
   },
 
   /**
+   * Gắn hoặc gỡ (employeeId = null) nhân viên của tài khoản (Admin only)
+   * PUT /admin/users/{id}/employee
+   * Response: ApiResponse<UserResponse>
+   */
+  linkEmployee: (userId, employeeId) => {
+    return axiosClient.put(`/admin/users/${userId}/employee`, { employeeId });
+  },
+
+  /**
    * Xóa user (Admin only)
    * DELETE /admin/users/{id}
    * Response: ApiResponse<Void>
