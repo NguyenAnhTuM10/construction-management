@@ -7,6 +7,7 @@ import com.example.construction_management.dto.request.PaymentRequest;
 import com.example.construction_management.dto.response.PaymentResponse;
 import com.example.construction_management.dto.response.PaymentSummaryResponse;
 import com.example.construction_management.entity.*;
+import com.example.construction_management.enums.OrderStatus;
 import com.example.construction_management.enums.PaymentMethod;
 import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
@@ -69,6 +70,10 @@ public class PaymentService {
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.ORDER_CANCELLED);
+        }
+
         // 2. Validate payment amount
         requireValidAmount(request.getAmount(), order.outstandingAmount());
 
@@ -121,7 +126,8 @@ public class PaymentService {
 
     private void requireValidAmount(BigDecimal amount, BigDecimal outstanding) {
         ErrorCode error;
-        if (amount.signum() <= 0) {
+        // Cột tiền chỉ giữ hai số lẻ: 0,001 sẽ được lưu thành phiếu thu 0 đồng
+        if (amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2) {
             error = ErrorCode.INVALID_PAYMENT_AMOUNT;
         } else if (amount.compareTo(outstanding) > 0) {
             error = ErrorCode.PAYMENT_EXCEEDS_DEBT;

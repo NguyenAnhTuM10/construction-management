@@ -127,7 +127,8 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
       title={isEditing ? `Cập nhật tài khoản - ${user?.username}` : 'Tạo tài khoản mới'}
       open={visible}
       onOk={handleSubmit}
-      onCancel={onCancel}
+      // Đổi được nhân viên nhưng đổi vai trò bị từ chối: danh sách đang hiện dữ liệu cũ
+      onCancel={() => onCancel(isEditing && !!error)}
       confirmLoading={loading}
       okText={isEditing ? 'Cập nhật' : 'Tạo tài khoản'}
       cancelText="Hủy"

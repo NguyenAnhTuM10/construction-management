@@ -60,7 +60,10 @@ public class DevelopmentAccounts implements ApplicationRunner {
     private void linkSampleEmployee(User user, String name) {
         // Báo cáo doanh thu theo nhân viên bỏ qua người không có phòng ban
         Department department = departmentRepository.findAll().stream().findFirst().orElse(null);
-        Employee employee = employeeRepository.save(Employee.builder().name(name).department(department).build());
+        Employee employee = employeeRepository.findByNameContainingIgnoreCase(name).stream()
+                .filter(sample -> sample.getUser() == null)
+                .findFirst()
+                .orElseGet(() -> employeeRepository.save(Employee.builder().name(name).department(department).build()));
         employee.setUser(user);
         user.setEmployee(employee);
         log.info("Đã gắn nhân viên mẫu cho tài khoản {}", user.getUsername());

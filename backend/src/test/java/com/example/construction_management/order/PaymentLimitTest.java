@@ -54,8 +54,8 @@ class PaymentLimitTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "-1", "-700000"})
-    void zeroOrNegativeAmountsWriteNothing(String amount) {
+    @ValueSource(strings = {"0", "-1", "-700000", "0.001", "10.005"})
+    void zeroNegativeOrTooPreciseAmountsWriteNothing(String amount) {
         long order = order(300_000L, 700_000L);
         Map<String, Long> before = DatabaseSnapshot.checksums(jdbc);
 
@@ -63,6 +63,18 @@ class PaymentLimitTest extends ApiTest {
 
         assertThat(reply.status()).as(reply.toString()).isEqualTo(400);
         assertThat(reply.json().path("success").asBoolean()).isFalse();
+        assertThat(DatabaseSnapshot.checksums(jdbc)).isEqualTo(before);
+    }
+
+    @Test
+    void aCancelledOrderTakesNoMoney() {
+        long order = data.order(customer, employee, product, "CANCELLED", 1_000_000, 0L, 1_000_000L);
+        Map<String, Long> before = DatabaseSnapshot.checksums(jdbc);
+
+        Reply reply = pay(order, "1000");
+
+        assertThat(reply.status()).as(reply.toString()).isEqualTo(409);
+        assertThat(reply.json().path("message").asText()).contains("hủy");
         assertThat(DatabaseSnapshot.checksums(jdbc)).isEqualTo(before);
     }
 
