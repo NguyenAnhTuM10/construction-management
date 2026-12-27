@@ -1,0 +1,3 @@
+# Chỉ dùng cho test. Không để test gọi nhầm một dịch vụ đang chạy ở cổng 8000 trên máy.
+ai-service:
+  base-url: http://127.0.0.1:1
