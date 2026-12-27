@@ -180,7 +180,7 @@ public class TaskService {
 
     private Employee findEmployeeById(Long id) {
         return employeeRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TASK_NOT_EXITS));
+                .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
     }
 
     /** Việc của chính mình; ADMIN xem và làm được mọi việc. */

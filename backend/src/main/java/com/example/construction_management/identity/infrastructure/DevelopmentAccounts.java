@@ -1,9 +1,11 @@
 package com.example.construction_management.identity.infrastructure;
 
+import com.example.construction_management.entity.Department;
 import com.example.construction_management.entity.Employee;
 import com.example.construction_management.identity.domain.RoleRepository;
 import com.example.construction_management.identity.domain.User;
 import com.example.construction_management.identity.domain.UserRepository;
+import com.example.construction_management.repository.DepartmentRepository;
 import com.example.construction_management.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +32,7 @@ public class DevelopmentAccounts implements ApplicationRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmployeeRepository employeeRepository;
+    private final DepartmentRepository departmentRepository;
 
     @Override
     @Transactional
@@ -55,7 +58,9 @@ public class DevelopmentAccounts implements ApplicationRunner {
     }
 
     private void linkSampleEmployee(User user, String name) {
-        Employee employee = employeeRepository.save(Employee.builder().name(name).build());
+        // Báo cáo doanh thu theo nhân viên bỏ qua người không có phòng ban
+        Department department = departmentRepository.findAll().stream().findFirst().orElse(null);
+        Employee employee = employeeRepository.save(Employee.builder().name(name).department(department).build());
         employee.setUser(user);
         user.setEmployee(employee);
         log.info("Đã gắn nhân viên mẫu cho tài khoản {}", user.getUsername());

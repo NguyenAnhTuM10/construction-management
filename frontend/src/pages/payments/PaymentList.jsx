@@ -280,7 +280,7 @@ const PaymentList = () => {
       {canCreate && (
         <PaymentFormModal
           visible={formModalVisible}
-          orders={orders.filter(o => o.remainingDebt > 0)}
+          orders={orders.filter(o => o.remainingDebt > 0 && o.status !== 'CANCELLED')}
           onCancel={() => setFormModalVisible(false)}
           onSuccess={handleFormSuccess}
         />
