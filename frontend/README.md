@@ -4,10 +4,17 @@ Hệ thống quản lý bán vật liệu xây dựng - ReactJS Frontend
 
 ## 📋 Tổng quan
 
-Ứng dụng quản lý bán vật liệu xây dựng với 3 role chính:
-- **Admin**: Quản trị viên (Chủ cửa hàng) - Full quyền
-- **Sale**: Nhân viên bán hàng - Quản lý đơn hàng, khách hàng
-- **Accountant**: Kế toán - Quản lý thanh toán, lương, báo cáo
+Ứng dụng quản lý bán vật liệu xây dựng với các vai trò:
+
+| Vai trò | Việc chính | Màn đầu tiên sau khi đăng nhập |
+|---------|-----------|--------------------------------|
+| `ADMIN` (Quản trị viên) | Toàn quyền, kể cả tài khoản và tổng quan | `/dashboard` |
+| `SALE` (Bán hàng) | Đơn hàng, khách hàng; xem sản phẩm, tồn kho | `/orders` |
+| `ACCOUNTANT` (Kế toán) | Thanh toán, lương, báo cáo; xem nhân viên, sản phẩm, tồn kho | `/payments` |
+| `WAREHOUSE` (Kho) | Kho, phiếu kho, nhà cung cấp, dự báo, báo cáo kho | `/inventory-balance` |
+| `USER` (Nhân viên) | Chỉ công việc của mình | `/my-tasks` |
+
+Bảng quyền duy nhất của giao diện nằm ở `src/auth/permissions.js` (khớp với bảng quyền của server); đường dẫn, menu và nút đều hỏi bảng này qua `usePermission`, còn server mới là nơi chặn thật.
 
 ## 🛠️ Tech Stack
 
@@ -22,21 +29,14 @@ Hệ thống quản lý bán vật liệu xây dựng - ReactJS Frontend
 
 ```
 src/
-├── api/                 # API modules
-├── components/          # Reusable components
-│   ├── common/          # Common components (Loading, PageHeader, etc.)
-│   ├── layout/          # Layout components (Sidebar, Header, MainLayout)
-│   └── forms/           # Form components
+├── api/                 # Gọi API (axiosClient tự làm mới token)
+├── auth/                # permissions.js: bảng quyền
+├── components/          # common (Loading, PageHeader...), layout (Sidebar, Header, MainLayout)
 ├── contexts/            # React Context (Auth)
-├── hooks/               # Custom hooks
-├── pages/               # Page components
-│   ├── auth/            # Login, ChangePassword
-│   ├── dashboard/       # Dashboard
-│   ├── products/        # Product management
-│   ├── orders/          # Order management
-│   └── ...
-├── routes/              # Router configuration
-├── utils/               # Utility functions
+├── hooks/               # useAuth, usePermission
+├── pages/               # Mỗi màn một thư mục, tải riêng bằng React.lazy
+├── routes/              # navigation.jsx (đường dẫn + menu), router, PrivateRoute
+├── utils/               # Hàm tiện ích
 └── styles/              # Global styles
 ```
 
@@ -81,11 +81,14 @@ Hệ thống sử dụng JWT với Access Token và Refresh Token:
 
 ### Tài khoản demo
 
-| Role | Username | Password |
-|------|----------|----------|
-| Admin | admin | admin123 |
-| Sale | sale | sale123 |
-| Accountant | accountant | accountant123 |
+Server chỉ tạo sẵn các tài khoản này khi chạy profile `dev`.
+
+| Vai trò | Username | Password |
+|---------|----------|----------|
+| Admin | admin1 | admin123 |
+| Sale | sale1 | sale123 |
+| Kế toán | accountant1 | accountant123 |
+| Kho | warehouse1 | warehouse123 |
 
 ## 📱 Các tính năng chính
 
