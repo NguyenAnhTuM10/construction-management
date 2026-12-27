@@ -1,5 +1,7 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.dto.response.InventoryBalanceResponse;
 import com.example.construction_management.service.InventoryBalanceService;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
 @RequestMapping("/inventory/balances")
 @RequiredArgsConstructor
 @Tag(name = "Inventory Balance", description = "Endpoints for viewing inventory balances")

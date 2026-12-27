@@ -1,5 +1,7 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.dto.request.SupplierRequest;
 
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@AllowedRoles({RoleName.ADMIN, RoleName.WAREHOUSE})
 @RequestMapping("/suppliers")
 @RequiredArgsConstructor
 public class SupplierController {
