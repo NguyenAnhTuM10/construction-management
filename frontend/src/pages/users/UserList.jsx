@@ -68,6 +68,11 @@ const UserList = () => {
     fetchData();
   };
 
+  const handleFormCancel = (listIsStale) => {
+    setFormModalVisible(false);
+    if (listIsStale) fetchData();
+  };
+
   const filteredUsers = users.filter(u =>
     (u.username || '').toLowerCase().includes(searchText.toLowerCase()) ||
     (u.email || '').toLowerCase().includes(searchText.toLowerCase())
@@ -138,7 +143,7 @@ const UserList = () => {
       </Row>
       <Card style={{ marginBottom: 16 }}><Input.Search placeholder="Tìm theo username, email..." prefix={<SearchOutlined />} value={searchText} onChange={(e) => setSearchText(e.target.value)} style={{ width: 300 }} allowClear /></Card>
       <Card><Table columns={columns} dataSource={filteredUsers} rowKey="id" pagination={{ pageSize: 10, showTotal: (t) => `Tổng ${t} tài khoản` }} /></Card>
-      <UserFormModal visible={formModalVisible} user={selectedUser} onCancel={() => setFormModalVisible(false)} onSuccess={handleFormSuccess} />
+      <UserFormModal visible={formModalVisible} user={selectedUser} onCancel={handleFormCancel} onSuccess={handleFormSuccess} />
       <ResetPasswordModal visible={resetPwdModalVisible} user={selectedUser} onCancel={() => setResetPwdModalVisible(false)} onSuccess={handleResetPwdSuccess} />
     </div>
   );

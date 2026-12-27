@@ -253,7 +253,7 @@ const OrderList = () => {
         return (
           <div>
             <div style={{ color: '#52c41a' }}>{formatCurrency(record.paidAmount || 0)}</div>
-            {!isPaid && (
+            {!isPaid && record.status !== 'CANCELLED' && (
               <small style={{ color: '#cf1322' }}>Còn nợ: {formatCurrency(debt)}</small>
             )}
           </div>
