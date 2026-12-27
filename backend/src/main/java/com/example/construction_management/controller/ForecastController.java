@@ -1,5 +1,7 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.dto.response.ForecastPredictionResponse;
 import com.example.construction_management.service.ForecastService;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@AllowedRoles(RoleName.ADMIN)
 @RequestMapping("/forecast")
 @RequiredArgsConstructor
 @Slf4j
@@ -21,6 +24,7 @@ public class ForecastController {
      * Lấy kết quả dự báo mới nhất cho tất cả sản phẩm.
      * Frontend dùng endpoint này để hiển thị forecast dashboard.
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.WAREHOUSE})
     @GetMapping("/latest")
     public ApiResponse<List<ForecastPredictionResponse>> getLatestForecasts() {
         return ApiResponse.success(forecastService.getLatestPredictions());
@@ -29,6 +33,7 @@ public class ForecastController {
     /**
      * Lấy dự báo mới nhất cho 1 sản phẩm cụ thể.
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.WAREHOUSE})
     @GetMapping("/product/{productId}")
     public ApiResponse<ForecastPredictionResponse> getProductForecast(@PathVariable Long productId) {
         ForecastPredictionResponse result = forecastService.getLatestPredictionForProduct(productId);
@@ -42,6 +47,7 @@ public class ForecastController {
      * Lịch sử 5 lần dự báo gần nhất + accuracy của 1 sản phẩm.
      * FE dùng để hiển thị panel "Tự học model".
      */
+    @AllowedRoles({RoleName.ADMIN, RoleName.WAREHOUSE})
     @GetMapping("/product/{productId}/history")
     public ApiResponse<List<ForecastPredictionResponse>> getProductHistory(@PathVariable Long productId) {
         return ApiResponse.success(forecastService.getProductHistory(productId));

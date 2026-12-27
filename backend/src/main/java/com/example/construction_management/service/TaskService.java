@@ -1,8 +1,9 @@
 package com.example.construction_management.service;
 
+import com.example.construction_management.identity.application.CurrentAccountService;
 import com.example.construction_management.identity.domain.User;
-import com.example.construction_management.identity.domain.UserRepository;
-
+import com.example.construction_management.shared.security.CurrentUser;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.request.*;
 import com.example.construction_management.dto.response.TaskResponse;
 import com.example.construction_management.dto.response.TaskSummaryResponse;
@@ -14,7 +15,6 @@ import com.example.construction_management.exception.ErrorCode;
 import com.example.construction_management.mapper.TaskMapper;
 import com.example.construction_management.repository.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +26,8 @@ import java.util.List;
 public class TaskService {
     private final TaskRepository taskRepository;
     private final EmployeeRepository employeeRepository;
-    private final UserRepository userRepository;
+    private final CurrentAccountService currentAccount;
+    private final CurrentUser currentUser;
     private final TaskMapper taskMapper;
 
     public List<TaskSummaryResponse> getAllTasks() {
@@ -34,8 +35,7 @@ public class TaskService {
     }
 
     public TaskResponse getTaskById(Long id) {
-        Task task = findTaskById(id);
-        return taskMapper.toResponse(task);
+        return taskMapper.toResponse(findOwnTask(id));
     }
 
     public List<TaskSummaryResponse> getTasksByEmployee(Long employeeId) {
@@ -52,30 +52,21 @@ public class TaskService {
     }
 
     public List<TaskSummaryResponse> getMyTasks() {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = findUserByUsername(username);
-
-        if (user.getEmployee() == null) {
-            throw new IllegalStateException("User không có thông tin nhân viên");
+        Employee employee = currentAccount.require().getEmployee();
+        if (employee == null) {
+            return List.of();
         }
-
-        return taskMapper.toSummaryResponseList(
-                taskRepository.findByAssignedToId(user.getEmployee().getId())
-        );
+        return taskMapper.toSummaryResponseList(taskRepository.findByAssignedToId(employee.getId()));
     }
 
     public List<TaskSummaryResponse> getMyTasksByStatus(String status) {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = findUserByUsername(username);
-
-        if (user.getEmployee() == null) {
-            throw new IllegalStateException("User không có thông tin nhân viên");
-        }
-
         TaskStatus taskStatus = TaskStatus.valueOf(status);
+        Employee employee = currentAccount.require().getEmployee();
+        if (employee == null) {
+            return List.of();
+        }
         return taskMapper.toSummaryResponseList(
-                taskRepository.findByAssignedToIdAndStatus(user.getEmployee().getId(), taskStatus)
-        );
+                taskRepository.findByAssignedToIdAndStatus(employee.getId(), taskStatus));
     }
 
     public List<TaskSummaryResponse> getOverdueTasks() {
@@ -97,9 +88,7 @@ public class TaskService {
         // Validate employee exists
         Employee employee = findEmployeeById(request.getAssignedTo());
 
-        // Get current user (Admin)
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User admin = findUserByUsername(username);
+        User admin = currentAccount.require();
 
         Task task = Task.builder()
                 .title(request.getTitle())
@@ -155,55 +144,26 @@ public class TaskService {
 
     @Transactional
     public TaskResponse submitTaskResult(Long id, TaskResultRequest request) {
-        Task task = findTaskById(id);
+        Task task = findOwnTask(id);
 
-        // Lấy thông tin user hiện tại
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = findUserByUsername(username);
-
-        // ✅ KIỂM TRA QUYỀN: Cho phép ADMIN hoặc Employee được giao
-        boolean isAdmin = user.getRole() != null &&
-                "ADMIN".equals(user.getRole().getName());
-
-        boolean isAssignedEmployee = user.getEmployee() != null &&
-                user.getEmployee().getId().equals(task.getAssignedTo().getId());
-
-        if (!isAdmin && !isAssignedEmployee) {
-            throw new IllegalStateException("Bạn không có quyền thao tác task này");
-        }
-
-        // ✅ Cập nhật progress
         if (request.getProgress() != null) {
-            if (request.getProgress() < 0 || request.getProgress() > 100) {
-                throw new IllegalArgumentException("Progress phải từ 0-100");
-            }
             task.setProgress(request.getProgress());
         }
-
-        // Cập nhật result
         if (request.getResult() != null && !request.getResult().isEmpty()) {
             task.setResult(request.getResult());
         }
-
-        // ✅ Cập nhật status
         if (request.getStatus() != null && !request.getStatus().isEmpty()) {
-            try {
-                TaskStatus newStatus = TaskStatus.valueOf(request.getStatus());
-                task.setStatus(newStatus);
-
-                // Tự động set completedDate và progress khi COMPLETED
-                if (newStatus == TaskStatus.COMPLETED) {
-                    task.setCompletedDate(LocalDateTime.now());
-                    task.setProgress(100); // Auto 100%
-                }
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Status không hợp lệ: " + request.getStatus());
+            TaskStatus newStatus = TaskStatus.valueOf(request.getStatus());
+            task.setStatus(newStatus);
+            if (newStatus == TaskStatus.COMPLETED) {
+                task.setCompletedDate(LocalDateTime.now());
+                task.setProgress(100);
             }
         }
 
-        Task saved = taskRepository.save(task);
-        return taskMapper.toResponse(saved);
+        return taskMapper.toResponse(taskRepository.save(task));
     }
+
     @Transactional
     public void deleteTask(Long id) {
         if (!taskRepository.existsById(id)) {
@@ -223,27 +183,26 @@ public class TaskService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.TASK_NOT_EXITS));
     }
 
-    private User findUserByUsername(String username) {
-        return userRepository.findByUsername(username)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TASK_NOT_EXITS));
+    /** Việc của chính mình; ADMIN xem và làm được mọi việc. */
+    private Task findOwnTask(Long id) {
+        Task task = findTaskById(id);
+        if (currentUser.hasAnyRole(RoleName.ADMIN)) {
+            return task;
+        }
+        Employee employee = currentAccount.require().getEmployee();
+        if (employee == null || !employee.getId().equals(task.getAssignedTo().getId())) {
+            throw new BusinessException(ErrorCode.USER_UNAUTHORIZE);
+        }
+        return task;
     }
 
     @Transactional
     public TaskResponse startTask(Long id) {
-        Task task = findTaskById(id);
-
-        // Kiểm tra nhân viên có được giao task này không
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = findUserByUsername(username);
-
-        if (user.getEmployee() == null ||
-                !user.getEmployee().getId().equals(task.getAssignedTo().getId())) {
-            throw new IllegalStateException("Bạn không có quyền thao tác task này");
-        }
+        Task task = findOwnTask(id);
 
         // Chỉ cho phép start từ TODO
         if (task.getStatus() != TaskStatus.TODO) {
-            throw new IllegalStateException("Chỉ có thể bắt đầu task ở trạng thái TODO");
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR);
         }
 
         task.setStatus(TaskStatus.IN_PROGRESS);
