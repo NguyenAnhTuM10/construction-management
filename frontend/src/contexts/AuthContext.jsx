@@ -6,8 +6,10 @@ import {
   clearAuthData, 
   getAccessToken, 
   getRefreshToken,
+  getUser,
   setUser as setStoredUser
 } from '../utils/storage';
+import { STORAGE_KEYS } from '../utils/constants';
 
 const LOGIN_ERRORS = {
   401: 'Tên đăng nhập hoặc mật khẩu không đúng.',
@@ -55,6 +57,18 @@ export const AuthProvider = ({ children }) => {
     window.addEventListener('auth:sessionExpired', handleSessionExpired);
     return () => window.removeEventListener('auth:sessionExpired', handleSessionExpired);
   }, []);
+
+  // Tab khác đăng nhập bằng tài khoản khác hoặc đăng xuất: tải lại để không còn menu và dữ liệu của người trước
+  useEffect(() => {
+    const handleOtherTab = (event) => {
+      if (event.key === STORAGE_KEYS.USER && getUser()?.username !== user?.username) {
+        window.location.reload();
+      }
+    };
+
+    window.addEventListener('storage', handleOtherTab);
+    return () => window.removeEventListener('storage', handleOtherTab);
+  }, [user?.username]);
 
   // Login function
   const login = useCallback(async (credentials) => {

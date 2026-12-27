@@ -6,7 +6,10 @@ import { formatDateTime } from '../../utils/formatters';
 import UserFormModal from './UserFormModal';
 import ResetPasswordModal from './ResetPasswordModal';
 import userApi from '../../api/userApi';
-import { ROLE_COLORS, ROLE_LABELS } from '../../utils/constants';
+import { ROLES, ROLE_COLORS, ROLE_LABELS } from '../../utils/constants';
+
+// Server không cho khóa hay xóa ADMIN; muốn bỏ thì hạ quyền trước
+const isAdmin = (account) => account.role === ROLES.ADMIN;
 
 const UserList = () => {
   const [loading, setLoading] = useState(true);
@@ -97,17 +100,21 @@ const UserList = () => {
     { title: 'Thao tác', key: 'actions', width: 180,
       render: (_, record) => (
         <Space size="small">
-          <Tooltip title={record.locked ? 'Mở khóa' : 'Khóa'}>
-            <Popconfirm title={`${record.locked ? 'Mở khóa' : 'Khóa'} tài khoản này?`} onConfirm={() => handleToggleLock(record)}>
-              <Button type="text" icon={record.locked ? <UnlockOutlined /> : <LockOutlined />} style={{ color: record.locked ? '#52c41a' : '#faad14' }} />
-            </Popconfirm>
-          </Tooltip>
+          {(!isAdmin(record) || record.locked) && (
+            <Tooltip title={record.locked ? 'Mở khóa' : 'Khóa'}>
+              <Popconfirm title={`${record.locked ? 'Mở khóa' : 'Khóa'} tài khoản này?`} onConfirm={() => handleToggleLock(record)}>
+                <Button type="text" icon={record.locked ? <UnlockOutlined /> : <LockOutlined />} style={{ color: record.locked ? '#52c41a' : '#faad14' }} />
+              </Popconfirm>
+            </Tooltip>
+          )}
           <Tooltip title="Đặt lại mật khẩu">
             <Button type="text" icon={<KeyOutlined />} onClick={() => handleResetPassword(record)} />
           </Tooltip>
-          <Popconfirm title="Xác nhận xóa?" onConfirm={() => handleDelete(record)}>
-            <Button type="text" danger icon={<DeleteOutlined />} />
-          </Popconfirm>
+          {!isAdmin(record) && (
+            <Popconfirm title="Xác nhận xóa?" onConfirm={() => handleDelete(record)}>
+              <Button type="text" danger icon={<DeleteOutlined />} />
+            </Popconfirm>
+          )}
         </Space>
       )
     }

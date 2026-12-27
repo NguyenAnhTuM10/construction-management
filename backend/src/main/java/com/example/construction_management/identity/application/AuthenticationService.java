@@ -29,7 +29,18 @@ public class AuthenticationService {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
         User user = userRepository.findByUsername(authentication.getName()).orElseThrow(this::unauthenticated);
+        requireUnchangedSinceCheck(user);
         return openSession(user);
+    }
+
+    /**
+     * Kiểm mật khẩu mất một lúc; nếu trong lúc đó ADMIN khóa hoặc đặt lại mật khẩu thì không mở phiên nữa.
+     * Khóa dòng tài khoản trước dòng refresh token, cùng thứ tự với đặt lại mật khẩu, để hai bên không chờ chéo nhau.
+     */
+    private void requireUnchangedSinceCheck(User user) {
+        userRepository.lockUsableAccountAndReadPassword(user.getId())
+                .filter(current -> current.equals(user.getPassword()))
+                .orElseThrow(this::unauthenticated);
     }
 
     /** Đổi refresh token lấy cặp mới; token cũ hết dùng vì mã băm của nó bị ghi đè. */

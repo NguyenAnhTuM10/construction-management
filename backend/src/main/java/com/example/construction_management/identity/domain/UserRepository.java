@@ -10,6 +10,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByUsername(String username);
 
+    /**
+     * Khóa dòng tài khoản và đọc mật khẩu đang lưu, bỏ qua bản Hibernate đã nạp trước đó. Rỗng nếu tài khoản bị khóa hoặc đã xóa.
+     */
+    @Query(value = "SELECT password FROM users WHERE id = :id AND (locked IS NULL OR locked = 0) FOR UPDATE",
+            nativeQuery = true)
+    Optional<String> lockUsableAccountAndReadPassword(@Param("id") Long id);
+
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);

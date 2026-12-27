@@ -37,6 +37,18 @@ class ExistingDatabaseTest extends MySqlContainerTest {
     }
 
     @Test
+    void roleNamesInAnotherLetterCaseAreNormalizedInPlace() {
+        TestDatabase database = TestDatabase.legacyWithData(MYSQL);
+        database.execute("UPDATE roles SET name = 'Sale' WHERE name = 'SALE'");
+        long id = database.value("SELECT id FROM roles WHERE name = 'SALE'", Long.class);
+
+        database.flywayLike(applicationFlyway).migrate();
+
+        assertThat(database.value("SELECT name FROM roles WHERE id = " + id, String.class)).isEqualTo("SALE");
+        assertThat(database.value("SELECT COUNT(*) FROM roles", Long.class)).isEqualTo(5);
+    }
+
+    @Test
     void oldAndUnknownRolesAreHandledWithoutServerErrors() {
         TestDatabase database = TestDatabase.legacyWithData(MYSQL);
         database.execute("INSERT INTO roles (id, name) VALUES (20, 'WAREHOUSE_MANAGER'), (21, 'THUC_TAP')");

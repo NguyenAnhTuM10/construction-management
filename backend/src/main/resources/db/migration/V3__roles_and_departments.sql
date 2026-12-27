@@ -1,6 +1,10 @@
 -- V3: năm vai trò là dữ liệu của hệ thống nên do migration tạo, giống nhau ở mọi môi trường.
 -- WAREHOUSE_MANAGER từng được nhắc trong code; nơi nào đã tạo tay thì chuyển sang WAREHOUSE, người dùng giữ nguyên tài khoản.
 
+-- Vai trò chèn tay có thể viết 'Sale' hoặc 'admin'; server vẫn nhận nhưng giao diện so đúng chữ hoa
+UPDATE roles SET name = UPPER(name)
+WHERE name IN ('ADMIN', 'SALE', 'ACCOUNTANT', 'WAREHOUSE', 'WAREHOUSE_MANAGER', 'USER');
+
 UPDATE roles SET name = 'WAREHOUSE'
 WHERE name = 'WAREHOUSE_MANAGER'
   AND NOT EXISTS (SELECT 1 FROM (SELECT name FROM roles) AS r WHERE r.name = 'WAREHOUSE');

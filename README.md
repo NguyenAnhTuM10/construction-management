@@ -274,3 +274,9 @@ construction-management/
 Outside `dev` no account is created by default. While the database has no ADMIN, set `BOOTSTRAP_ADMIN_USERNAME` and `BOOTSTRAP_ADMIN_PASSWORD` (at least 8 characters; `BOOTSTRAP_ADMIN_EMAIL` is optional and defaults to `<username>@localhost`) and start the application. Once an ADMIN exists these variables are ignored, so remove them. Only an ADMIN can create other accounts (`POST /auth/register`).
 
 An upgraded database may still hold `admin1`, `sale1`, `accountant1` or `warehouse1` with the default password. The log warns about each; change the password or lock the account.
+
+Before this version anyone could register as `ADMIN`. After upgrading, review the accounts that hold the role and demote the ones you do not know:
+
+```sql
+SELECT u.id, u.username, u.email FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'ADMIN';
+```

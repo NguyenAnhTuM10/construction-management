@@ -44,7 +44,12 @@ class RefreshTokenStore {
         repository.revokeByToken(hash(token));
     }
 
+    /**
+     * Ghi thay đổi của tài khoản xuống trước rồi mới đụng bảng refresh token, cùng thứ tự với đăng nhập.
+     * Nếu để Hibernate tự chọn thì nó ghi tài khoản sau cùng, và hai bên có thể chờ chéo nhau.
+     */
     void revokeAllOf(User user) {
+        repository.flush();
         repository.revokeByUser(user);
     }
 

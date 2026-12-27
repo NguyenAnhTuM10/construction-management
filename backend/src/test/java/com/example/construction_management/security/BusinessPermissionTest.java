@@ -2,6 +2,7 @@ package com.example.construction_management.security;
 
 import com.example.construction_management.support.Account;
 import com.example.construction_management.support.ApiTest;
+import com.example.construction_management.support.DatabaseSnapshot;
 import com.example.construction_management.support.Dataset;
 import com.example.construction_management.support.Reply;
 import com.example.construction_management.support.TestData;
@@ -121,11 +122,13 @@ class BusinessPermissionTest extends ApiTest {
                 "/employees/" + set.employee(), "/departments/" + set.department(),
                 "/inventory/transactions/" + set.transaction());
 
-        assertThat(paths).allSatisfy(path ->
-                assertThat(api.delete(path, token).status()).as("DELETE " + path).isEqualTo(403));
-        assertThat(List.of("orders", "products", "categories", "customers", "warehouses", "suppliers"))
-                .allSatisfy(table -> assertThat(count(table)).as(table).isPositive());
-        assertThat(api.get(orderPath(), tokenFor("ADMIN")).status()).isEqualTo(200);
+        Map<String, Long> before = DatabaseSnapshot.checksums(jdbc);
+
+        assertThat(paths).allSatisfy(path -> {
+            assertThat(api.delete(path, token).status()).as("DELETE " + path).isEqualTo(403);
+            assertThat(api.put(path, token, Map.of("name", "bi-sua")).status()).as("PUT " + path).isIn(403, 405);
+        });
+        assertThat(DatabaseSnapshot.checksums(jdbc)).isEqualTo(before);
     }
 
     private String orderPath() {
