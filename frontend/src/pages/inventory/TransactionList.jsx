@@ -76,7 +76,6 @@ const TransactionList = () => {
       setSuppliers(Array.isArray(suppliersRes.data || suppliersRes) ? (suppliersRes.data || suppliersRes) : []);
       setProducts(Array.isArray(productsRes.data || productsRes) ? (productsRes.data || productsRes) : []);
     } catch (error) {
-      console.error('Fetch error:', error);
       message.error(error.message || 'Không thể tải dữ liệu');
     } finally {
       setLoading(false);

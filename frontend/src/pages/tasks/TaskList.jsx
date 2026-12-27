@@ -107,7 +107,6 @@ const TaskList = () => {
       // Refresh lại data để đảm bảo đồng bộ
       fetchData();
     } catch (error) {
-      console.error('Error updating status:', error);
       message.error(error.message || 'Không thể cập nhật trạng thái');
     }
   };

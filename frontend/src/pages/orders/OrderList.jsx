@@ -7,8 +7,8 @@ import {
 import { 
   PlusOutlined, EyeOutlined, EditOutlined,
   SearchOutlined, ReloadOutlined, ShoppingCartOutlined,
-  ClockCircleOutlined, CheckCircleOutlined, CloseCircleOutlined,
-  CarOutlined, MoreOutlined, PrinterOutlined, DollarOutlined
+  ClockCircleOutlined, CheckCircleOutlined,
+  CarOutlined, MoreOutlined, DollarOutlined
 } from '@ant-design/icons';
 import { PageHeader, Loading } from '../../components/common';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
@@ -17,18 +17,11 @@ import OrderDetailModal from './OrderDetailModal';
 import orderApi from '../../api/orderApi';
 import customerApi from '../../api/customerApi';
 import productApi from '../../api/productApi';
+import { usePermission } from '../../hooks/usePermission';
+import { loadIf } from '../../utils/loadIf';
+import { ORDER_STATUS, canCancelOrder, canEditOrder, nextOrderStep } from './orderRules';
 
 const { RangePicker } = DatePicker;
-
-// Order Status Config
-const ORDER_STATUS = {
-  PENDING: { label: 'Chờ xác nhận', color: 'gold', icon: <ClockCircleOutlined /> },
-  CONFIRMED: { label: 'Đã xác nhận', color: 'blue', icon: <CheckCircleOutlined /> },
-  PROCESSING: { label: 'Đang xử lý', color: 'processing', icon: <ClockCircleOutlined /> },
-  SHIPPING: { label: 'Đang giao', color: 'cyan', icon: <CarOutlined /> },
-  COMPLETED: { label: 'Hoàn thành', color: 'success', icon: <CheckCircleOutlined /> },
-  CANCELLED: { label: 'Đã hủy', color: 'error', icon: <CloseCircleOutlined /> },
-};
 
 const OrderList = () => {
   const [loading, setLoading] = useState(true);
@@ -42,6 +35,10 @@ const OrderList = () => {
   const [formModalVisible, setFormModalVisible] = useState(false);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const { can } = usePermission();
+  const canEdit = can('orders.edit');
+  const canViewPayment = can('orders.viewPayment');
+  const canViewCustomers = can('customers.view');
 
   useEffect(() => {
     fetchData();
@@ -52,8 +49,8 @@ const OrderList = () => {
     try {
       const [ordersRes, customersRes, productsRes] = await Promise.all([
         orderApi.getAll(),
-        customerApi.getAll(),
-        productApi.getAll()
+        loadIf(canViewCustomers, customerApi.getAll),
+        loadIf(canEdit, productApi.getAll)
       ]);
       
       const ordersData = ordersRes.data || ordersRes;
@@ -64,7 +61,6 @@ const OrderList = () => {
       setCustomers(Array.isArray(customersData) ? customersData : []);
       setProducts(Array.isArray(productsData) ? productsData : []);
     } catch (error) {
-      console.error('Fetch error:', error);
       message.error(error.message || 'Không thể tải dữ liệu');
     } finally {
       setLoading(false);
@@ -89,10 +85,6 @@ const OrderList = () => {
   };
 
   const handleEdit = (record) => {
-    if (record.status !== 'PENDING' && record.status !== 'CONFIRMED') {
-      message.warning('Chỉ có thể sửa đơn hàng ở trạng thái Chờ xác nhận hoặc Đã xác nhận!');
-      return;
-    }
     setSelectedOrder(record);
     setFormModalVisible(true);
   };
@@ -117,6 +109,7 @@ const OrderList = () => {
         o.id === record.id ? { ...o, status: 'CANCELLED' } : o
       ));
       message.success('Đã hủy đơn hàng');
+      setDetailModalVisible(false);
     } catch (error) {
       message.error(error.message || 'Không thể hủy đơn hàng');
     }
@@ -174,51 +167,36 @@ const OrderList = () => {
   };
 
   // Action menu for each row
-  const getActionMenu = (record) => ({
-    items: [
-      {
-        key: 'view',
-        label: 'Xem chi tiết',
-        icon: <EyeOutlined />,
-        onClick: () => handleViewDetail(record)
-      },
-      {
-        key: 'edit',
-        label: 'Chỉnh sửa',
-        icon: <EditOutlined />,
-        onClick: () => handleEdit(record),
-        disabled: !['PENDING', 'CONFIRMED'].includes(record.status)
-      },
-      { type: 'divider' },
-      // Status transitions
-      ...(record.status === 'PENDING' ? [{
-        key: 'confirm',
-        label: 'Xác nhận đơn',
-        onClick: () => handleUpdateStatus(record, 'CONFIRMED')
-      }] : []),
-      ...(record.status === 'CONFIRMED' ? [{
-        key: 'process',
-        label: 'Bắt đầu xử lý',
-        onClick: () => handleUpdateStatus(record, 'PROCESSING')
-      }] : []),
-      ...(record.status === 'PROCESSING' ? [{
-        key: 'ship',
-        label: 'Giao hàng',
-        onClick: () => handleUpdateStatus(record, 'SHIPPING')
-      }] : []),
-      ...(record.status === 'SHIPPING' ? [{
-        key: 'complete',
-        label: 'Hoàn thành',
-        onClick: () => handleUpdateStatus(record, 'COMPLETED')
-      }] : []),
-      ...(['PENDING', 'CONFIRMED'].includes(record.status) ? [{
-        key: 'cancel',
-        label: 'Hủy đơn',
-        danger: true,
-        onClick: () => handleCancel(record)
-      }] : [])
-    ]
-  });
+  const getActionMenu = (record) => {
+    const step = nextOrderStep(record, can);
+    return {
+      items: [
+        {
+          key: 'view',
+          label: 'Xem chi tiết',
+          icon: <EyeOutlined />,
+          onClick: () => handleViewDetail(record)
+        },
+        canEditOrder(record, can) && {
+          key: 'edit',
+          label: 'Chỉnh sửa',
+          icon: <EditOutlined />,
+          onClick: () => handleEdit(record)
+        },
+        step && {
+          key: step.key,
+          label: step.label,
+          onClick: () => handleUpdateStatus(record, step.status)
+        },
+        canCancelOrder(record, can) && {
+          key: 'cancel',
+          label: 'Hủy đơn',
+          danger: true,
+          onClick: () => handleCancel(record)
+        }
+      ].filter(Boolean)
+    };
+  };
 
   // Table columns
   const columns = [
@@ -259,7 +237,7 @@ const OrderList = () => {
       render: (total) => <span style={{ fontWeight: 600 }}>{formatCurrency(total)}</span>,
       sorter: (a, b) => a.total - b.total
     },
-    {
+    canViewPayment && {
       title: 'Thanh toán',
       key: 'payment',
       width: 140,
@@ -314,7 +292,7 @@ const OrderList = () => {
         </Dropdown>
       )
     }
-  ];
+  ].filter(Boolean);
 
   if (loading) {
     return <Loading tip="Đang tải đơn hàng..." />;
@@ -334,13 +312,11 @@ const OrderList = () => {
             <Button icon={<ReloadOutlined />} onClick={fetchData}>
               Làm mới
             </Button>
-            <Button 
-              type="primary" 
-              icon={<PlusOutlined />}
-              onClick={handleCreate}
-            >
-              Tạo đơn hàng
-            </Button>
+            {canEdit && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
+                Tạo đơn hàng
+              </Button>
+            )}
           </Space>
         }
       />
@@ -397,17 +373,19 @@ const OrderList = () => {
             />
           </Card>
         </Col>
-        <Col xs={12} sm={8} md={4}>
-          <Card size="small" hoverable>
-            <Statistic 
-              title="Công nợ" 
-              value={stats.totalDebt}
-              prefix={<DollarOutlined />}
-              formatter={(value) => formatCurrency(value)}
-              valueStyle={{ color: '#cf1322', fontSize: 16 }}
-            />
-          </Card>
-        </Col>
+        {canViewPayment && (
+          <Col xs={12} sm={8} md={4}>
+            <Card size="small" hoverable>
+              <Statistic 
+                title="Công nợ" 
+                value={stats.totalDebt}
+                prefix={<DollarOutlined />}
+                formatter={(value) => formatCurrency(value)}
+                valueStyle={{ color: '#cf1322', fontSize: 16 }}
+              />
+            </Card>
+          </Col>
+        )}
       </Row>
 
       {/* Filters */}
@@ -436,21 +414,23 @@ const OrderList = () => {
             ))}
           </Select>
           
-          <Select
-            placeholder="Khách hàng"
-            value={filterCustomer}
-            onChange={setFilterCustomer}
-            style={{ width: 200 }}
-            allowClear
-            showSearch
-            optionFilterProp="children"
-          >
-            {customers.map(c => (
-              <Select.Option key={c.id} value={c.id}>
-                {c.name}
-              </Select.Option>
-            ))}
-          </Select>
+          {canViewCustomers && (
+            <Select
+              placeholder="Khách hàng"
+              value={filterCustomer}
+              onChange={setFilterCustomer}
+              style={{ width: 200 }}
+              allowClear
+              showSearch
+              optionFilterProp="children"
+            >
+              {customers.map(c => (
+                <Select.Option key={c.id} value={c.id}>
+                  {c.name}
+                </Select.Option>
+              ))}
+            </Select>
+          )}
           
           <RangePicker 
             placeholder={['Từ ngày', 'Đến ngày']}
@@ -476,17 +456,19 @@ const OrderList = () => {
       </Card>
 
       {/* Modal Create/Edit */}
-      <OrderFormModal
-        visible={formModalVisible}
-        order={selectedOrder}
-        customers={customers}
-        products={products}
-        onCancel={() => {
-          setFormModalVisible(false);
-          setSelectedOrder(null);
-        }}
-        onSuccess={handleFormSuccess}
-      />
+      {canEdit && (
+        <OrderFormModal
+          visible={formModalVisible}
+          order={selectedOrder}
+          customers={customers}
+          products={products}
+          onCancel={() => {
+            setFormModalVisible(false);
+            setSelectedOrder(null);
+          }}
+          onSuccess={handleFormSuccess}
+        />
+      )}
 
       {/* Modal Detail */}
       <OrderDetailModal
@@ -497,6 +479,7 @@ const OrderList = () => {
           setSelectedOrder(null);
         }}
         onUpdateStatus={handleUpdateStatus}
+        onCancelOrder={handleCancel}
       />
     </div>
   );

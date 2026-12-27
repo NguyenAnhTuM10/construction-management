@@ -18,8 +18,8 @@ const KPIConfigModal = ({ visible, config, onCancel, onSave }) => {
     try {
       const values = await form.validateFields();
       onSave(values);
-    } catch (error) {
-      console.error('Validation error:', error);
+    } catch {
+      // Ant Form đã tự hiện lỗi dưới từng ô
     }
   };
 

@@ -196,8 +196,8 @@ const SalaryFormModal = ({
         onSuccess(salaryData);
         setLoading(false);
       }, 300);
-    } catch (error) {
-      console.error('Validation error:', error);
+    } catch {
+      // Ant Form đã tự hiện lỗi dưới từng ô
     }
   };
 

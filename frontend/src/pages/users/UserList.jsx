@@ -6,13 +6,7 @@ import { formatDateTime } from '../../utils/formatters';
 import UserFormModal from './UserFormModal';
 import ResetPasswordModal from './ResetPasswordModal';
 import userApi from '../../api/userApi';
-
-const ROLE_LABELS = {
-  ADMIN: { label: 'Quản trị viên', color: 'red' },
-  SALE: { label: 'Bán hàng', color: 'blue' },
-  ACCOUNTANT: { label: 'Kế toán', color: 'green' },
-  WAREHOUSE: { label: 'Kho', color: 'orange' }
-};
+import { ROLE_COLORS, ROLE_LABELS } from '../../utils/constants';
 
 const UserList = () => {
   const [loading, setLoading] = useState(true);
@@ -64,13 +58,10 @@ const UserList = () => {
     } catch (error) { message.error(error.message || 'Có lỗi xảy ra'); }
   };
 
-  const handleFormSuccess = async (data) => {
-    try {
-      const res = await userApi.create(data);
-      setUsers(prev => [...prev, res.data || res]);
-      message.success('Tạo tài khoản thành công!');
-      setFormModalVisible(false);
-    } catch (error) { message.error(error.message || 'Có lỗi xảy ra'); }
+  // Form đã tự gọi API, ở đây chỉ đóng và tải lại danh sách
+  const handleFormSuccess = () => {
+    setFormModalVisible(false);
+    fetchData();
   };
 
   const filteredUsers = users.filter(u =>
@@ -96,11 +87,8 @@ const UserList = () => {
         </Space>
       )
     },
-    { title: 'Vai trò', dataIndex: 'roleName', key: 'roleName', width: 140,
-      render: (role) => {
-        const config = ROLE_LABELS[role] || { label: role, color: 'default' };
-        return <Tag color={config.color}>{config.label}</Tag>;
-      }
+    { title: 'Vai trò', dataIndex: 'role', key: 'role', width: 140,
+      render: (role) => <Tag color={ROLE_COLORS[role]}>{ROLE_LABELS[role] || role}</Tag>
     },
     { title: 'Trạng thái', key: 'status', width: 120,
       render: (_, record) => record.locked ? <Tag color="error" icon={<LockOutlined />}>Đã khóa</Tag> : <Tag color="success" icon={<UnlockOutlined />}>Hoạt động</Tag>

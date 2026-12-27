@@ -1,31 +1,37 @@
 import { useState, useEffect } from 'react';
 import { Modal, Form, Input, Select, message, Alert, Divider } from 'antd';
 import { UserOutlined, MailOutlined, LockOutlined, TeamOutlined } from '@ant-design/icons';
-import { userApi, employeeApi } from '../../api';  // ✅ Thêm employeeApi
-
-import { ROLES, ROLE_LABELS } from '../../utils/constants';
+import { userApi, employeeApi } from '../../api';
+import { ROLES, ROLE_COLORS, ROLE_LABELS } from '../../utils/constants';
 
 const { Option } = Select;
+
+const ROLE_HINTS = {
+  [ROLES.ADMIN]: 'Toàn quyền quản lý hệ thống',
+  [ROLES.SALE]: 'Quản lý đơn hàng, khách hàng',
+  [ROLES.ACCOUNTANT]: 'Quản lý thanh toán, lương, báo cáo',
+  [ROLES.WAREHOUSE]: 'Quản lý kho, phiếu kho, nhà cung cấp',
+  [ROLES.USER]: 'Chỉ xem và cập nhật công việc của mình',
+};
 
 const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   
-  // ✅ THÊM MỚI: State cho danh sách nhân viên chưa có tài khoản
+  // State cho danh sách nhân viên chưa có tài khoản
   const [employees, setEmployees] = useState([]);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   
   const isEditing = !!user;
 
-  // ✅ THÊM MỚI: Fetch danh sách nhân viên chưa có tài khoản
+  // Fetch danh sách nhân viên chưa có tài khoản
   const fetchEmployeesWithoutAccount = async () => {
     setLoadingEmployees(true);
     try {
       const response = await employeeApi.getWithoutAccount();
       setEmployees(response.data || []);
     } catch (err) {
-      console.error('Error fetching employees:', err);
       setEmployees([]);
     } finally {
       setLoadingEmployees(false);
@@ -47,13 +53,13 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
         // Create mode
         form.resetFields();
         form.setFieldsValue({ role: ROLES.SALE });
-        // ✅ THÊM MỚI: Fetch employees khi mở modal tạo mới
+        // Fetch employees khi mở modal tạo mới
         fetchEmployeesWithoutAccount();
       }
     }
   }, [visible, user, form]);
 
-  // ✅ THÊM MỚI: Tự động điền email khi chọn nhân viên
+  // Tự động điền email khi chọn nhân viên
   const handleEmployeeChange = (employeeId) => {
     if (employeeId) {
       const selectedEmployee = employees.find(emp => emp.id === employeeId);
@@ -64,50 +70,34 @@ const UserFormModal = ({ visible, user, onCancel, onSuccess }) => {
   };
 
   // Xử lý submit
-const handleSubmit = async () => {
-  try {
-    const values = await form.validateFields();
+  const handleSubmit = async () => {
+    try {
+      const values = await form.validateFields();
+      setLoading(true);
+      setError(null);
 
-      
-    // ✅ THÊM DEBUG
-    console.log('🔍 All form values:', values);
-    console.log('🔍 employeeId from values:', values.employeeId);
-    console.log('🔍 employeeId from getFieldValue:', form.getFieldValue('employeeId'));
-    console.log('🔍 All fields:', form.getFieldsValue(true)); // true = include all fields
-    
-    setLoading(true);
-    setError(null);
+      if (isEditing) {
+        await userApi.updateRole({ userId: user.id, roleName: values.role });
+        message.success('Cập nhật vai trò thành công!');
+      } else {
+        await userApi.create({
+          username: values.username.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          roleName: values.role,
+          employeeId: values.employeeId ?? null,
+        });
+        message.success('Tạo tài khoản thành công!');
+      }
 
-    if (isEditing) {
-      await userApi.updateRole({
-        userId: user.id,
-        roleName: values.role
-      });
-      message.success('Cập nhật vai trò thành công!');
-    } else {
-      // ✅ SỬA: Đảm bảo employeeId luôn có trong object
-      const registerData = {
-        username: values.username.trim(),
-        email: values.email.trim(),
-        password: values.password,
-        roleName: values.role,
-        employeeId: values.employeeId !== undefined ? values.employeeId : null  // ✅ SỬA
-      };
-
-      console.log('📤 Register data:', registerData); // ✅ THÊM LOG ĐỂ DEBUG
-
-      await userApi.create(registerData);
-      message.success('Tạo tài khoản thành công!');
+      onSuccess();
+    } catch (err) {
+      // Lỗi kiểm tra form đã hiện dưới từng ô
+      if (!err?.errorFields) setError(err.message || 'Có lỗi xảy ra');
+    } finally {
+      setLoading(false);
     }
-
-    onSuccess();
-  } catch (err) {
-    console.error('Submit error:', err);
-    // ... rest of error handling
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   return (
     <Modal
@@ -139,7 +129,7 @@ const handleSubmit = async () => {
           role: ROLES.SALE
         }}
       >
-        {/* ✅ THÊM MỚI: Dropdown liên kết nhân viên */}
+        {/* Dropdown liên kết nhân viên */}
         {!isEditing && (
           <Form.Item
             name="employeeId"
@@ -226,25 +216,19 @@ const handleSubmit = async () => {
           rules={[{ required: true, message: 'Vui lòng chọn vai trò!' }]}
           extra={
             <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
-              <div><strong>Admin:</strong> Toàn quyền quản lý hệ thống</div>
-              <div><strong>Sale:</strong> Quản lý đơn hàng, khách hàng</div>
-              <div><strong>Kế toán:</strong> Quản lý thanh toán, lương, báo cáo</div>
+              {Object.values(ROLES).map(role => (
+                <div key={role}><strong>{ROLE_LABELS[role]}:</strong> {ROLE_HINTS[role]}</div>
+              ))}
             </div>
           }
         >
           <Select placeholder="Chọn vai trò">
-            <Option value={ROLES.ADMIN}>
-              <span style={{ color: '#cf1322' }}>● </span>
-              {ROLE_LABELS[ROLES.ADMIN]}
-            </Option>
-            <Option value={ROLES.SALE}>
-              <span style={{ color: '#1890ff' }}>● </span>
-              {ROLE_LABELS[ROLES.SALE]}
-            </Option>
-            <Option value={ROLES.ACCOUNTANT}>
-              <span style={{ color: '#52c41a' }}>● </span>
-              {ROLE_LABELS[ROLES.ACCOUNTANT]}
-            </Option>
+            {Object.values(ROLES).map(role => (
+              <Option key={role} value={role}>
+                <span style={{ color: ROLE_COLORS[role] }}>● </span>
+                {ROLE_LABELS[role]}
+              </Option>
+            ))}
           </Select>
         </Form.Item>
       </Form>

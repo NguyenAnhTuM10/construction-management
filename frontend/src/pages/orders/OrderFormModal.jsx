@@ -131,8 +131,8 @@ const OrderFormModal = ({ visible, order, customers, products, onCancel, onSucce
         onSuccess(orderData);
         setLoading(false);
       }, 500);
-    } catch (error) {
-      console.error('Validation error:', error);
+    } catch {
+      // Ant Form đã tự hiện lỗi dưới từng ô
     }
   };
 

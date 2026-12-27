@@ -10,6 +10,7 @@ import {
   AppstoreOutlined
 } from '@ant-design/icons';
 import { PageHeader, Loading } from '../../components/common';
+import { usePermission } from '../../hooks/usePermission';
 
 // ===================== MOCK DATA =====================
 const MOCK_CATEGORIES = [
@@ -33,6 +34,8 @@ const CategoryList = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [form] = Form.useForm();
+  const { can } = usePermission();
+  const canManage = can('categories.manage');
 
   useEffect(() => {
     fetchCategories();
@@ -100,8 +103,8 @@ const CategoryList = () => {
       
       setModalVisible(false);
       form.resetFields();
-    } catch (error) {
-      console.error('Submit error:', error);
+    } catch {
+      // Ant Form đã tự hiện lỗi dưới từng ô
     }
   };
 
@@ -154,7 +157,7 @@ const CategoryList = () => {
       width: 120,
       render: (date) => new Date(date).toLocaleDateString('vi-VN')
     },
-    {
+    canManage && {
       title: 'Thao tác',
       key: 'actions',
       width: 120,
@@ -187,7 +190,7 @@ const CategoryList = () => {
         </Space>
       )
     }
-  ];
+  ].filter(Boolean);
 
   if (loading) {
     return <Loading tip="Đang tải danh mục..." />;
@@ -207,13 +210,11 @@ const CategoryList = () => {
             <Button icon={<ReloadOutlined />} onClick={fetchCategories}>
               Làm mới
             </Button>
-            <Button 
-              type="primary" 
-              icon={<PlusOutlined />}
-              onClick={handleCreate}
-            >
-              Thêm danh mục
-            </Button>
+            {canManage && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
+                Thêm danh mục
+              </Button>
+            )}
           </Space>
         }
       />

@@ -13,6 +13,7 @@ import { PageHeader, Loading } from '../../components/common';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { inventoryBalanceApi } from '../../api/inventoryApi';
 import warehouseApi from '../../api/warehouseApi';
+import { usePermission } from '../../hooks/usePermission';
 
 const { Text } = Typography;
 
@@ -24,6 +25,7 @@ const InventoryList = () => {
   const [filterWarehouse, setFilterWarehouse] = useState(null);
   const [filterStock, setFilterStock] = useState(null);
   const navigate = useNavigate();
+  const { can } = usePermission();
 
   useEffect(() => {
     fetchData();
@@ -41,7 +43,6 @@ const InventoryList = () => {
       setInventory(Array.isArray(inventoryData) ? inventoryData : []);
       setWarehouses(Array.isArray(warehousesData) ? warehousesData : []);
     } catch (error) {
-      console.error('Fetch error:', error);
       message.error(error.message || 'Không thể tải dữ liệu tồn kho');
     } finally {
       setLoading(false);
@@ -165,7 +166,9 @@ const InventoryList = () => {
         extra={
           <Space>
             <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>
-            <Button icon={<HistoryOutlined />} onClick={() => navigate('/inventory/transactions')}>Giao dịch kho</Button>
+            {can('warehouse.manage') && (
+              <Button icon={<HistoryOutlined />} onClick={() => navigate('/transactions')}>Giao dịch kho</Button>
+            )}
           </Space>
         }
       />
