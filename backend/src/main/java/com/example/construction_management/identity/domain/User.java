@@ -42,5 +42,12 @@ public class User {
     @Column(name = "locked")
     private Boolean locked = false;
 
+    /** Cột locked của bản cũ có thể là NULL, nghĩa là không khóa. */
+    public boolean isLockedOut() {
+        return Boolean.TRUE.equals(locked);
+    }
 
+    public boolean hasRole(String roleName) {
+        return role != null && role.getName().equalsIgnoreCase(roleName);
+    }
 }

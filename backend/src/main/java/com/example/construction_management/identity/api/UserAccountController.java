@@ -6,12 +6,13 @@ import com.example.construction_management.identity.application.dto.UpdateUserLo
 import com.example.construction_management.identity.application.dto.UpdateUserRoleRequest;
 import com.example.construction_management.identity.application.dto.UserResponse;
 import com.example.construction_management.identity.application.UserAccountService;
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,10 +21,10 @@ import java.util.List;
 @RequestMapping("/admin")
 @RequiredArgsConstructor
 @Tag(name = "Admin Management", description = "Endpoints for admin to manage users")
-@PreAuthorize("hasRole('ADMIN')")
+@AllowedRoles(RoleName.ADMIN)
 public class UserAccountController {
 
-    private final UserAccountService adminService;
+    private final UserAccountService accountService;
 
     /**
      * Lấy danh sách tất cả users
@@ -31,7 +32,7 @@ public class UserAccountController {
     @GetMapping("/users")
     @Operation(summary = "Get all users", description = "Get list of all users in the system")
     public ResponseEntity<List<UserResponse>> getAllUsers() {
-        List<UserResponse> response = adminService.getUsers();
+        List<UserResponse> response = accountService.getUsers();
         return ResponseEntity.ok(response);
     }
 
@@ -41,7 +42,7 @@ public class UserAccountController {
     @GetMapping("/users/{id}")
     @Operation(summary = "Get user by ID", description = "Get user details by user ID")
     public ResponseEntity<ApiResponse<UserResponse>> getUserById(@PathVariable Long id) {
-        UserResponse response = adminService.getUserById(id);
+        UserResponse response = accountService.getUserById(id);
         return ResponseEntity.ok(ApiResponse.success(response, "User retrieved successfully"));
     }
 
@@ -53,7 +54,7 @@ public class UserAccountController {
     public ResponseEntity<UserResponse> updateUserRole(
             @Valid @RequestBody UpdateUserRoleRequest request
     ) {
-        UserResponse response = adminService.updateUserRole(request);
+        UserResponse response = accountService.updateUserRole(request);
         return ResponseEntity.ok(response);
     }
 
@@ -63,7 +64,7 @@ public class UserAccountController {
     @DeleteMapping("/users/{id}")
     @Operation(summary = "Delete user", description = "Delete a user by ID. Cannot delete ADMIN users.")
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
-        adminService.deleteUser(id);
+        accountService.deleteUser(id);
         return ResponseEntity.ok(ApiResponse.success(null, "User deleted successfully"));
     }
 
@@ -76,7 +77,7 @@ public class UserAccountController {
             @PathVariable Long id,
             @Valid @RequestBody ResetPasswordRequest request
     ) {
-        adminService.resetPassword(id, request.getNewPassword());
+        accountService.resetPassword(id, request.getNewPassword());
         return ResponseEntity.ok(ApiResponse.success(null, "Password reset successfully"));
     }
 
@@ -89,7 +90,7 @@ public class UserAccountController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateUserLockRequest request
     ) {
-        UserResponse response = adminService.toggleLock(id, request.getLocked());
+        UserResponse response = accountService.toggleLock(id, request.getLocked());
         String message = request.getLocked() ? "User locked successfully" : "User unlocked successfully";
         return ResponseEntity.ok(ApiResponse.success(response, message));
     }

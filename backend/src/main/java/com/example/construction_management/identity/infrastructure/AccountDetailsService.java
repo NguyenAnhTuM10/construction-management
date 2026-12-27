@@ -1,8 +1,5 @@
 package com.example.construction_management.identity.infrastructure;
 
-
-
-
 import com.example.construction_management.identity.domain.User;
 import com.example.construction_management.identity.domain.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,10 +11,10 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
-
+/** Adapter: đưa tài khoản của hệ thống về dạng Spring Security hiểu. */
 @Service
 @RequiredArgsConstructor
 public class AccountDetailsService implements UserDetailsService {
@@ -25,32 +22,22 @@ public class AccountDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
 
     @Override
-    @Transactional
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-
+    @Transactional(readOnly = true)
+    public UserDetails loadUserByUsername(String username) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản"));
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getUsername())
                 .password(user.getPassword())
-                .authorities(getAuthorities(user))   // <--- DÙNG METHOD CHUẨN
-                .accountExpired(false)
-                .accountLocked(false)
-                .credentialsExpired(false)
-                .disabled(false)
+                .authorities(authoritiesOf(user))
+                .accountLocked(user.isLockedOut())
                 .build();
     }
 
-    private List<GrantedAuthority> getAuthorities(User user) {
+    private List<GrantedAuthority> authoritiesOf(User user) {
         if (user.getRole() == null) {
-            return Collections.emptyList();
+            return List.of();
         }
-
-        String roleName = user.getRole().getName().toUpperCase();
-
-        return Collections.singletonList(
-                new SimpleGrantedAuthority("ROLE_" + roleName)
-        );
+        return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().getName().toUpperCase(Locale.ROOT)));
     }
 }

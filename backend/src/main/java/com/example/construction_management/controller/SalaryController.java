@@ -1,5 +1,7 @@
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.dto.request.SalaryRequest;
 import com.example.construction_management.dto.response.SalaryResponse;
@@ -10,16 +12,15 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
+@AllowedRoles({RoleName.ADMIN, RoleName.ACCOUNTANT})
 @RequestMapping("/salaries")
 @RequiredArgsConstructor
 @Tag(name = "Salary Management", description = "Quản lý bảng lương")
-//@PreAuthorize("hasAnyRole('ADMIN', 'ACCOUNTANT')")
 public class SalaryController {
 
     private final SalaryService salaryService;

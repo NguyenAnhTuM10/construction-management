@@ -1,6 +1,8 @@
 
 package com.example.construction_management.controller;
 
+import com.example.construction_management.shared.security.AllowedRoles;
+import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.dto.request.InventoryTransactionRequest;
 import com.example.construction_management.dto.response.InventoryTransactionResponse;
@@ -18,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
+@AllowedRoles({RoleName.ADMIN, RoleName.WAREHOUSE})
 @RequestMapping("/inventory/transactions")
 @RequiredArgsConstructor
 @Tag(name = "Inventory Transaction", description = "Endpoints for managing inventory transactions")

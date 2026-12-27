@@ -23,7 +23,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Prerequisites:** MySQL running on `localhost:3306`, database `construction_db`, user `root` / password `1234`.
 
-The app starts on `http://localhost:8080/construction`. Swagger UI: `http://localhost:8080/construction/swagger-ui.html`.
+`spring-boot:run` turns on the `dev` profile; nothing else does (set `SPRING_PROFILES_ACTIVE=dev`). Outside `dev` the application needs `JWT_SECRET`; see "Environment Variables" and "Create the first ADMIN" in `../README.md`.
+
+The app starts on `http://localhost:8080/construction`. Swagger UI (on in `dev`): `http://localhost:8080/construction/swagger-ui.html`.
 
 ## Database
 
@@ -45,12 +47,19 @@ Controller → Service → Repository (Spring Data JPA) → MySQL
 ```
 
 ### Security model
-Stateless JWT auth. `JwtAuthenticationFilter` validates the Bearer token on every request. Role-based access is enforced both at the `SecurityConfig` route level and via `@PreAuthorize` on methods. Four roles: `ADMIN`, `SALE`, `ACCOUNTANT`, `USER`. `DataInitializer` seeds default users and departments on first startup.
+Stateless JWT auth. `identity/infrastructure/JwtAuthenticationFilter` reads the access token and reloads the account on every request. `SecurityConfig` only decides signed in or not (public: login, refresh, logout). Roles are checked only in `shared/web/EndpointAccessInterceptor`; there is no `@PreAuthorize`.
 
-Default seed accounts:
-- `admin1` / `admin123`
-- `sale1` / `sale123`
-- `accountant1` / `accountant123`
+Five roles: `ADMIN`, `SALE`, `ACCOUNTANT`, `WAREHOUSE`, `USER`. Flyway creates them.
+
+**Every new API must declare who may call it** with `@AllowedRoles`, `@AnyAuthenticated` or `@PublicEndpoint` (class level, or method level for exceptions), **and add its line to `src/test/resources/permissions.csv`**. An API with no declaration is refused, even for ADMIN.
+
+Services ask `CurrentUser` (or `identity/application/CurrentAccountService` for the account), never `SecurityContextHolder`. Responses that differ by role default to the reduced DTO (`EmployeeBasicResponse`, `OrderBasicResponse`).
+
+Refresh tokens are stored as SHA-256 hashes, one row per user.
+
+Accounts live in `identity` (`api` → `application` → `domain`; `infrastructure` → `application`, `domain`). `shared` imports no business package.
+
+Dev-only accounts (never created outside `dev`): `admin1`/`admin123`, `sale1`/`sale123`, `accountant1`/`accountant123`, `warehouse1`/`warehouse123`.
 
 ### Core domain modules
 
@@ -60,7 +69,7 @@ Default seed accounts:
 
 **HR/Payroll** — `Employee` belongs to a `Department`. `Salary` is a monthly record linked to `SalaryConfig` (base pay rules). `Task` has `TaskPriority` enum and status tracking assigned to employees.
 
-**Auth** — `User` holds one `Role`. `RefreshToken` is persisted in DB; logout invalidates it. JWT secret and expiry live in `application.yaml`.
+**Auth** — `User` holds one `Role`. `RefreshToken` is persisted in DB; logout invalidates it. Token lifetimes live in `application.yaml` (`app.jwt`).
 
 ### Annotation processor ordering (important)
 `pom.xml` configures annotation processor order deliberately: **Lombok must come before MapStruct**. Do not reorder these in `<annotationProcessorPaths>`. The build uses `--enable-preview` for Java 21 preview features.
