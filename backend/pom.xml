@@ -29,7 +29,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
-		<!-- Ban 1.21.3 di kem Spring Boot 3.5.7 khong noi duoc Docker Engine 29 -->
+		<!-- Spring Boot 3.5.7 kèm bản cũ hơn; Docker Engine 29 cần 1.21.4 trở lên -->
 		<testcontainers.version>1.21.4</testcontainers.version>
 	</properties>
 	<dependencies>

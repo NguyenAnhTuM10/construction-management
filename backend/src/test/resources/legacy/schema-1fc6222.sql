@@ -1,4 +1,4 @@
--- Schema that cua ban cu (commit 1fc6222), xuat bang mysqldump. Chi dung de test nang cap, khong sua.
+-- Schema thật của bản cũ (commit 1fc6222), xuất bằng mysqldump. Chỉ dùng để test nâng cấp, không sửa.
 SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE `categories` (

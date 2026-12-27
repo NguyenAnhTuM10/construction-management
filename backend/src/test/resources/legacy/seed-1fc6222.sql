@@ -1,4 +1,4 @@
--- Ban sao scripts/seed_data.sql o commit 1fc6222. Chi dung de test nang cap, khong sua.
+-- Bản sao scripts/seed_data.sql ở commit 1fc6222. Chỉ dùng để test nâng cấp, không sửa.
 -- ============================================================
 --  SEED DATA - Construction Management System
 --  Mô tả: Dữ liệu mẫu đúng nghiệp vụ công ty vật liệu xây dựng
