@@ -13,6 +13,8 @@ import java.util.List;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
+    boolean existsByOrderId(Long orderId);
+
     // Tìm payment theo order
     List<Payment> findByOrderId(Long orderId);
 

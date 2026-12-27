@@ -9,6 +9,7 @@ import com.example.construction_management.dto.request.OrderStatusUpdateRequest;
 import com.example.construction_management.dto.request.OrderUpdateRequest;
 import com.example.construction_management.dto.response.OrderBasicResponse;
 import com.example.construction_management.dto.response.OrderResponse;
+import com.example.construction_management.dto.response.OrderSummaryBasicResponse;
 import com.example.construction_management.shared.security.CurrentUser;
 import com.example.construction_management.dto.response.OrderSummaryResponse;
 import com.example.construction_management.enums.OrderStatus;
@@ -41,9 +42,9 @@ public class OrderController {
     @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<List<OrderSummaryResponse>> getAllOrders() {
+    public ApiResponse<List<?>> getAllOrders() {
         List<OrderSummaryResponse> orders = orderService.getAllOrders();
-        return ApiResponse.success(orders, "Lấy danh sách đơn hàng thành công");
+        return ApiResponse.success(visibleToCaller(orders), "Lấy danh sách đơn hàng thành công");
     }
 
     /**
@@ -56,7 +57,7 @@ public class OrderController {
     public ApiResponse<Object> getOrderById(@PathVariable Long id) {
         OrderResponse full = orderService.getOrderById(id);
         // Mặc định là bản không có tiền đã thu và công nợ
-        Object order = currentUser.hasAnyRole(RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT)
+        Object order = seesPayments()
                 ? full
                 : OrderBasicResponse.from(full);
         return ApiResponse.success(order, "Lấy thông tin đơn hàng thành công");
@@ -69,10 +70,10 @@ public class OrderController {
     @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/customer/{customerId}")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<List<OrderSummaryResponse>> getOrdersByCustomer(
+    public ApiResponse<List<?>> getOrdersByCustomer(
             @PathVariable Long customerId) {
         List<OrderSummaryResponse> orders = orderService.getOrdersByCustomer(customerId);
-        return ApiResponse.success(orders, "Lấy đơn hàng theo khách hàng thành công");
+        return ApiResponse.success(visibleToCaller(orders), "Lấy đơn hàng theo khách hàng thành công");
     }
 
     /**
@@ -82,10 +83,10 @@ public class OrderController {
     @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/employee/{employeeId}")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<List<OrderSummaryResponse>> getOrdersByEmployee(
+    public ApiResponse<List<?>> getOrdersByEmployee(
             @PathVariable Long employeeId) {
         List<OrderSummaryResponse> orders = orderService.getOrdersByEmployee(employeeId);
-        return ApiResponse.success(orders, "Lấy đơn hàng theo nhân viên thành công");
+        return ApiResponse.success(visibleToCaller(orders), "Lấy đơn hàng theo nhân viên thành công");
     }
 
     /**
@@ -95,10 +96,10 @@ public class OrderController {
     @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/status/{status}")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<List<OrderSummaryResponse>> getOrdersByStatus(
+    public ApiResponse<List<?>> getOrdersByStatus(
             @PathVariable OrderStatus status) {
         List<OrderSummaryResponse> orders = orderService.getOrdersByStatus(status);
-        return ApiResponse.success(orders, "Lấy đơn hàng theo trạng thái thành công");
+        return ApiResponse.success(visibleToCaller(orders), "Lấy đơn hàng theo trạng thái thành công");
     }
 
     /**
@@ -108,11 +109,11 @@ public class OrderController {
     @AllowedRoles({RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT, RoleName.WAREHOUSE})
     @GetMapping("/date-range")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<List<OrderSummaryResponse>> getOrdersByDateRange(
+    public ApiResponse<List<?>> getOrdersByDateRange(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
         List<OrderSummaryResponse> orders = orderService.getOrdersByDateRange(start, end);
-        return ApiResponse.success(orders, "Lấy đơn hàng theo thời gian thành công");
+        return ApiResponse.success(visibleToCaller(orders), "Lấy đơn hàng theo thời gian thành công");
     }
 
     /**
@@ -176,5 +177,13 @@ public class OrderController {
     public ApiResponse<Void> deleteOrder(@PathVariable Long id) {
         orderService.deleteOrder(id);
         return ApiResponse.success("Xóa đơn hàng thành công");
+    }
+
+    private List<?> visibleToCaller(List<OrderSummaryResponse> orders) {
+        return seesPayments() ? orders : orders.stream().map(OrderSummaryBasicResponse::from).toList();
+    }
+
+    private boolean seesPayments() {
+        return currentUser.hasAnyRole(RoleName.ADMIN, RoleName.SALE, RoleName.ACCOUNTANT);
     }
 }

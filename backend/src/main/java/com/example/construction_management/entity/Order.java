@@ -64,7 +64,8 @@ public class Order {
     @Builder.Default
     private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    // Không cascade: phiếu thu là chứng từ tiền, xóa đơn không được kéo theo
+    @OneToMany(mappedBy = "order")
     @Builder.Default
     private List<Payment> payments = new ArrayList<>();
 
@@ -131,15 +132,14 @@ public class Order {
         payment.setOrder(this);
     }
 
-    /**
-     * ✅ THÊM: Helper method để lấy remainingDebt an toàn
-     */
-    public BigDecimal getRemainingDebtSafe() {
-        if (this.remainingDebt != null) {
-            return this.remainingDebt;
-        }
-        BigDecimal currentTotal = this.total != null ? this.total : BigDecimal.ZERO;
-        BigDecimal currentPaidAmount = this.paidAmount != null ? this.paidAmount : BigDecimal.ZERO;
-        return currentTotal.subtract(currentPaidAmount);
+    /** Đơn cũ có thể để trống cột này. */
+    public BigDecimal paidAmountOrZero() {
+        return paidAmount != null ? paidAmount : BigDecimal.ZERO;
+    }
+
+    /** Số còn nợ: tổng tiền trừ đã trả, không âm. */
+    public BigDecimal outstandingAmount() {
+        BigDecimal currentTotal = total != null ? total : BigDecimal.ZERO;
+        return currentTotal.subtract(paidAmountOrZero()).max(BigDecimal.ZERO);
     }
 }

@@ -202,7 +202,7 @@ public class TaskService {
 
         // Chỉ cho phép start từ TODO
         if (task.getStatus() != TaskStatus.TODO) {
-            throw new BusinessException(ErrorCode.BUSINESS_ERROR);
+            throw new BusinessException(ErrorCode.INVALID_TASK_STATUS);
         }
 
         task.setStatus(TaskStatus.IN_PROGRESS);

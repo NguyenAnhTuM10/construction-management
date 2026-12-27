@@ -2,6 +2,8 @@ package com.example.construction_management.service;
 
 import com.example.construction_management.dto.request.AiForecastRequestDTO;
 import com.example.construction_management.dto.response.AiForecastResponseDTO;
+import com.example.construction_management.exception.BusinessException;
+import com.example.construction_management.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,10 +50,10 @@ public class AiServiceClient {
 
         } catch (WebClientResponseException e) {
             log.error("AI service HTTP error {}: {}", e.getStatusCode(), e.getResponseBodyAsString());
-            throw new RuntimeException("AI service returned error: " + e.getStatusCode(), e);
+            throw new BusinessException(ErrorCode.FORECAST_SERVICE_UNAVAILABLE);
         } catch (Exception e) {
             log.error("Failed to reach AI service: {}", e.getMessage());
-            throw new RuntimeException("AI service unavailable. Check if ai-service container is running.", e);
+            throw new BusinessException(ErrorCode.FORECAST_SERVICE_UNAVAILABLE);
         }
     }
 }
