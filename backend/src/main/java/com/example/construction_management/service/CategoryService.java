@@ -33,12 +33,20 @@ public class CategoryService {
 
     public Category create(CategoryDTO dto) {
         Category category = categoryMapper.toCategory(dto);
+        category.setName(dto.getName().strip());
+        if (categoryRepository.existsByNameIgnoreCase(category.getName())) {
+            throw new BusinessException(ErrorCode.CATEGORY_NAME_EXISTS);
+        }
         return categoryRepository.save(category);
     }
 
     public Category update(Long id, CategoryDTO dto) {
         Category existingCategory = findById(id);
-        existingCategory.setName(dto.getName());
+        String name = dto.getName().strip();
+        if (categoryRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
+            throw new BusinessException(ErrorCode.CATEGORY_NAME_EXISTS);
+        }
+        existingCategory.setName(name);
         return categoryRepository.save(existingCategory);
     }
 
@@ -51,9 +59,8 @@ public class CategoryService {
         long productCount = productRepository.countByCategory_Id(id);
 
         if (productCount > 0) {
-            throw new RuntimeException("Cannot delete Category ID " + id +
-                    ". There are " + productCount +
-                    " products associated with it.");
+            throw new BusinessException(ErrorCode.CATEGORY_IN_USE,
+                    "Danh mục đang có " + productCount + " sản phẩm, không thể xóa");
         }
 
         categoryRepository.delete(category);

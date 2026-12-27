@@ -36,7 +36,8 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final CustomerRepository customerRepository;
-    private final EmployeeRepository employeeRepository;
+    private final PaymentRepository paymentRepository;
+    private final OrderEmployeeResolver orderEmployees;
     private final ProductRepository productRepository;
     private final OrderMapper orderMapper;
 
@@ -110,12 +111,7 @@ public class OrderService {
         Customer customer = customerRepository.findById(request.getCustomerId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.CUSTOMER_NOT_FOUND));
 
-        // Validate employee
-        Employee employee = employeeRepository.findById(request.getEmployeeId())
-                .orElseThrow(() -> new BusinessException(
-                        ErrorCode.EMPLOYEE_NOT_FOUND
-
-                ));
+        Employee employee = orderEmployees.forNewOrder(request.getEmployeeId());
 
         // Tạo Order
         Order order = Order.builder()
@@ -191,15 +187,7 @@ public class OrderService {
             order.setCustomer(customer);
         }
 
-        // Update employee nếu có
-        if (request.getEmployeeId() != null) {
-            Employee employee = employeeRepository.findById(request.getEmployeeId())
-                    .orElseThrow(() -> new BusinessException(
-                            ErrorCode.RESOURCE_NOT_FOUND
-
-                    ));
-            order.setEmployee(employee);
-        }
+        orderEmployees.chosenByCaller(request.getEmployeeId()).ifPresent(order::setEmployee);
 
         // Update items nếu có
         if (request.getItems() != null && !request.getItems().isEmpty()) {
@@ -245,6 +233,8 @@ public class OrderService {
             }
 
             order.setTotal(total);
+            // Tổng tiền đổi thì số còn nợ của đơn phải tính lại
+            order.updatePaymentStatus();
         }
 
         Order updatedOrder = orderRepository.save(order);
@@ -314,6 +304,10 @@ public class OrderService {
                     ErrorCode.BUSINESS_ERROR
 
             );
+        }
+
+        if (paymentRepository.existsByOrderId(id)) {
+            throw new BusinessException(ErrorCode.ORDER_HAS_PAYMENTS);
         }
 
         orderRepository.deleteById(id);

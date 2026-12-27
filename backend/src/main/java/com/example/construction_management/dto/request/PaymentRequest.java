@@ -14,7 +14,6 @@ public class PaymentRequest {
     private Long orderId;
 
     @NotNull(message = "Số tiền không được để trống")
-    @DecimalMin(value = "0.01", message = "Số tiền phải lớn hơn 0")
     private BigDecimal amount;
 
     @NotNull(message = "Ngày thanh toán không được để trống")

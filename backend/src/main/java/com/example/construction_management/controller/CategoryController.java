@@ -6,6 +6,7 @@ import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.dto.request.CategoryDTO;
 import com.example.construction_management.entity.Category;
 import com.example.construction_management.service.CategoryService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -45,7 +46,7 @@ public class CategoryController {
     // POST /api/categories
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<Category> createCategory(@RequestBody CategoryDTO dto) {
+    public ApiResponse<Category> createCategory(@Valid @RequestBody CategoryDTO dto) {
         Category savedCategory = categoryService.create(dto);
         return ApiResponse.success(savedCategory, "Category created successfully.");
     }
@@ -53,7 +54,7 @@ public class CategoryController {
     // PUT /api/categories/{id}
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ApiResponse<Category> updateCategory(@PathVariable Long id, @RequestBody CategoryDTO dto) {
+    public ApiResponse<Category> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryDTO dto) {
         Category updatedCategory = categoryService.update(id, dto);
         return ApiResponse.success(updatedCategory, "Category updated successfully.");
     }
