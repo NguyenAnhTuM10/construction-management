@@ -114,7 +114,7 @@ CREATE TABLE forecast_predictions (
 );
 ```
 
-JPA sẽ tự tạo bảng này khi Spring Boot start (vì `ddl-auto: update`).
+Flyway tạo bảng này khi Spring Boot start (`db/migration/V1__baseline.sql`).
 
 ---
 

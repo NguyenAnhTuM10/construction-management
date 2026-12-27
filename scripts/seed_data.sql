@@ -2,7 +2,7 @@
 --  SEED DATA - Construction Management System
 --  Mô tả: Dữ liệu mẫu đúng nghiệp vụ công ty vật liệu xây dựng
 --  Tất cả password: "123456" (BCrypt 10 rounds)
---  Chạy SAU KHI Spring Boot đã khởi động (ddl-auto:update tạo schema)
+--  Chạy SAU KHI Spring Boot đã khởi động (Flyway tạo schema)
 --  MySQL 8.x — construction_db
 -- ============================================================
 

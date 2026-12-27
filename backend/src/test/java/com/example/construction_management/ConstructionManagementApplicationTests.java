@@ -1,13 +1,12 @@
 package com.example.construction_management;
 
+import com.example.construction_management.support.MySqlContainerTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class ConstructionManagementApplicationTests {
+/** Ứng dụng khởi động được trên database trống. */
+class ConstructionManagementApplicationTests extends MySqlContainerTest {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {
+    }
 }

@@ -16,7 +16,16 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      # Hibernate chỉ đối chiếu entity với bảng, không sửa. Chỉ Flyway được đổi schema.
+      ddl-auto: validate
+
+  flyway:
+    # Database cũ có bảng mà chưa có lịch sử Flyway: đánh dấu là đã qua V1, không tạo lại bảng.
+    baseline-on-migrate: true
+    # V1 là schema của bản cũ. Database trống không bị baseline nên V1 vẫn chạy.
+    baseline-version: 1
+    # Chặn lệnh clean vì nó xóa toàn bộ bảng.
+    clean-disabled: true
 
 server:
   port: 8080

@@ -121,6 +121,72 @@ Default credentials seeded on first startup:
 
 ---
 
+## Database
+
+Flyway owns the schema. It runs on startup; Hibernate only checks that the entities match the tables (`ddl-auto: validate`).
+
+To change the schema, add a new file `backend/src/main/resources/db/migration/V<n>__name.sql`. Never edit a file that has already run.
+
+### Back up before upgrading an existing database
+
+MySQL cannot roll back table changes. If a migration fails halfway, a backup is the way back. Stop the backend, then back up.
+
+MySQL in Docker (`mysql_container` is the name used by `docker-compose.yaml`):
+
+```bash
+docker exec mysql_container sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --add-drop-database --databases construction_db --result-file=/tmp/backup.sql'
+docker cp mysql_container:/tmp/backup.sql backup.sql
+```
+
+MySQL installed on the machine:
+
+```bash
+mysqldump -u root -p --single-transaction --add-drop-database --databases construction_db --result-file=backup.sql
+```
+
+Keep `backup.sql` out of git: it holds real data.
+
+### Restore
+
+Restoring **drops `construction_db`** and rebuilds it from the backup. Stop the backend first. Run the old version of the application afterwards, or fix the problem before upgrading again.
+
+Docker:
+
+```bash
+docker cp backup.sql mysql_container:/tmp/backup.sql
+docker exec mysql_container sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /tmp/backup.sql'
+```
+
+Installed MySQL:
+
+```bash
+mysql -u root -p -e "source backup.sql"
+```
+
+### Startup stops with `Duplicate entry ... for key 'roles.uk_roles_name'`
+
+Migration V2 makes role names unique. It stops if the `roles` table has the same name twice, and changes no data. Open a MySQL shell on the database (`docker exec -it mysql_container mysql -uroot -p construction_db`), then:
+
+```sql
+-- 1. Find the duplicated names and their ids
+SELECT name, COUNT(*) AS total, GROUP_CONCAT(id ORDER BY id) AS ids FROM roles GROUP BY name HAVING COUNT(*) > 1;
+
+-- 2. Pick one id to keep. Replace 2 (kept) and 50 (extra) with your ids.
+UPDATE users SET role_id = 2 WHERE role_id = 50;
+DELETE FROM roles WHERE id = 50;
+
+-- 3. Remove the failed run from the Flyway history
+DELETE FROM flyway_schema_history WHERE success = 0;
+```
+
+Start the backend again. V2 runs once more.
+
+### Tests
+
+`./mvnw verify` (in `backend/`) needs Docker running. Tests start their own MySQL container, so MySQL does not have to be installed.
+
+---
+
 ## API Documentation
 
 Interactive docs (JWT auth supported) available via Swagger UI at `/construction/swagger-ui.html`.
