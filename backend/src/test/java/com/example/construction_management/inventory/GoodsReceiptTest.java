@@ -3,9 +3,11 @@ package com.example.construction_management.inventory;
 import com.example.construction_management.support.Race;
 import com.example.construction_management.support.Reply;
 import com.example.construction_management.support.StockApiTest;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -66,6 +68,38 @@ class GoodsReceiptTest extends StockApiTest {
         assertThat(stockOf(product)).isEqualTo(stock(100, 0));
         // Làm tròn hai số lẻ ở mỗi lần nhập nên kết quả chỉ xấp xỉ, theo thứ tự nào cũng vậy
         assertThat(averageCost(warehouse, product).doubleValue()).isCloseTo(2000, within(0.05));
+    }
+
+    /**
+     * Hai phiếu chỉ chung một món nên chạy song song thật. Kho lập trước nhận thêm một món chưa từng có, dòng mới
+     * của nó nằm sát dòng đầu của kho lập sau trong index, là chỗ hai phiếu dễ khóa chéo nhau.
+     */
+    @RepeatedTest(25)
+    void receiptsIntoTwoWarehousesAtOnceNeverCrossLocks() {
+        long later = data.warehouse();
+        // Thứ tự tạo sản phẩm là thứ tự khóa: riêng của kho sau, món chung, riêng của kho trước, món mới
+        List<Long> onlyLater = IntStream.range(0, 4).mapToObj(i -> stocked(0)).toList();
+        onlyLater.forEach(product -> data.stock(later, product, 10));
+        long shared = stocked(10);
+        data.stock(later, shared, 10);
+        List<Long> onlyEarlier = IntStream.range(0, 3).mapToObj(i -> stocked(10)).toList();
+        long brandNew = stocked(0);
+
+        List<Line> intoLater = new ArrayList<>(List.of(line(shared, 1)));
+        onlyLater.forEach(product -> intoLater.add(line(product, 1)));
+        List<Line> intoEarlier = new ArrayList<>(List.of(line(brandNew, 2)));
+        onlyEarlier.forEach(product -> intoEarlier.add(line(product, 2)));
+        intoEarlier.add(line(shared, 2));
+        long first = slip("IN", "PURCHASE", null, later, intoLater.toArray(Line[]::new));
+        long second = slip("IN", "PURCHASE", null, warehouse, intoEarlier.toArray(Line[]::new));
+
+        List<Reply> replies = Race.together(() -> complete(first), () -> complete(second));
+
+        assertThat(replies).as("%s", replies).extracting(Reply::status).containsOnly(200);
+        assertThat(stockOf(shared)).isEqualTo(stock(23, 0));
+        assertThat(stockOf(brandNew)).isEqualTo(stock(2, 0));
+        assertThat(inWarehouse(warehouse, shared)).isEqualTo(12);
+        assertThat(inWarehouse(later, shared)).isEqualTo(11);
     }
 
     @Test

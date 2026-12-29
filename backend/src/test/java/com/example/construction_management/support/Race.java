@@ -16,6 +16,7 @@ public final class Race {
 
     private static final int SECONDS = 90;
     private static final int DATA_CONFLICT = 2009;
+    private static final int CROSSED_LOCKS = 2010;
 
     private Race() {
     }
@@ -50,7 +51,7 @@ public final class Race {
     public static void assertNoCrashOrDeadlock(Reply reply) {
         assertThat(reply.status()).as("%s", reply).isLessThan(500);
         if (reply.status() == 409) {
-            assertThat(reply.json().path("code").asInt()).as("%s", reply).isNotEqualTo(DATA_CONFLICT);
+            assertThat(reply.json().path("code").asInt()).as("%s", reply).isNotIn(DATA_CONFLICT, CROSSED_LOCKS);
         }
     }
 }

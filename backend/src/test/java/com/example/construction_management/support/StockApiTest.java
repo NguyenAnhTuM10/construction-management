@@ -131,6 +131,14 @@ public abstract class StockApiTest extends ApiTest {
         return held;
     }
 
+    /** Đơn của bản cũ, một món: không giữ hàng, trạng thái hàng đặt thẳng. */
+    protected long legacyOrder(long product, int quantity, String status, String stockStatus) {
+        long order = data.order(customer, data.employee(), product, "CANCELLED", 4000, 0L, 4000L);
+        jdbc.update("UPDATE orders SET status = ?, stock_status = ? WHERE id = ?", status, stockStatus, order);
+        jdbc.update("UPDATE order_items SET quantity = ? WHERE order_id = ?", quantity, order);
+        return order;
+    }
+
     // ---------- Phiếu kho ----------
 
     protected Map<String, Object> slipBody(String type, String reason, Long order, long warehouseId, Line... lines) {

@@ -1,6 +1,8 @@
 package com.example.construction_management.migration;
 
 import com.example.construction_management.support.MySqlContainerTest;
+import com.example.construction_management.support.Reply;
+import com.example.construction_management.support.RunningApplication;
 import com.example.construction_management.support.StockInvariants;
 import com.example.construction_management.support.TestDatabase;
 import org.flywaydb.core.Flyway;
@@ -10,8 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.JsonNode;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -195,6 +199,39 @@ class StockDataMigrationTest extends MySqlContainerTest {
 
             assertThat(database.value("SELECT on_hand FROM product_stock WHERE product_id = 1", Integer.class))
                     .isEqualTo(3);
+        }
+    }
+
+    /** Form phiếu của bản cũ không gửi orderId: hàng đã trừ kho nhưng không biết của đơn nào. */
+    @Test
+    void anOldSaleSlipWithoutAnOrderLeavesOrdersToTheUsualRulesAndIsListed() {
+        TestDatabase database = TestDatabase.legacyWithData(MYSQL);
+        // Đúng các món của đơn 5, đơn đã giao không có phiếu
+        database.execute("INSERT INTO inventory_transactions (id, transaction_code, warehouse_id, type, reason,"
+                + " status, transaction_date, created_date) VALUES (100, 'PX100', 1, 'OUT', 'SALE', 'COMPLETED',"
+                + " '2025-02-16 08:00:00', '2025-02-16 08:00:00')");
+        database.execute("INSERT INTO inventory_transaction_items (transaction_id, product_id, quantity, unit_price)"
+                + " VALUES (100, 20, 20, 68000), (100, 12, 200, 14500), (100, 11, 10, 68000)");
+        upgraded(database);
+
+        assertThat(statusOf(database, 5)).isNull();
+        assertThat(statusOf(database, 7)).isEqualTo("RESERVED");
+        assertThat(database.value("SELECT SUM(reserved) FROM product_stock", Long.class)).isEqualTo(6303);
+
+        try (RunningApplication application = RunningApplication.start(database, MYSQL,
+                "--JWT_SECRET=khoa-cho-test-cau-hinh-dai-hon-32-byte-0123456789")) {
+            String admin = application.api().login("admin", "123456").access();
+            JsonNode listed = application.api().get("/inventory/reconciliation", admin).data()
+                    .path("unlinkedSaleSlips");
+            assertThat(listed).hasSize(1);
+            assertThat(listed.get(0).path("transactionCode").asString()).isEqualTo("PX100");
+
+            Reply linked = application.api().post("/inventory/transactions/100/link-order", admin,
+                    Map.of("orderId", 5));
+
+            assertThat(linked.status()).as("%s", linked).isEqualTo(200);
+            assertThat(statusOf(database, 5)).isEqualTo("ISSUED");
+            StockInvariants.assertHolds(new JdbcTemplate(database.dataSource()));
         }
     }
 

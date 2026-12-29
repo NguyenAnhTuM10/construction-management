@@ -154,6 +154,52 @@ class StockSlipRulesTest extends StockApiTest {
         assertRefusedWithoutChange(400, 7003, () -> cancelSlip(cancelled));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"ADJUST", "RETURN", "PURCHASE"})
+    void onlyASaleSlipMayBelongToAnOrder(String reason) {
+        long product = stocked(100);
+        long order = processingOrder(line(product, 10));
+
+        assertRefusedWithoutChange(400, 5027,
+                () -> createSlip("OUT", reason, order, warehouse, line(product, 1)));
+
+        long slip = issueSlip(order, warehouse, line(product, 1));
+        jdbc.update("UPDATE inventory_transactions SET reason = ? WHERE id = ?", reason, slip);
+        assertRefusedWithoutChange(400, 5027, () -> complete(slip));
+    }
+
+    @Test
+    void aNullLineInASlipIsAValidationError() {
+        long product = stocked(10);
+        java.util.Map<String, Object> body = slipBody("OUT", "ADJUST", null, warehouse);
+        java.util.List<Object> items = new java.util.ArrayList<>();
+        items.add(java.util.Map.of("productId", product, "quantity", 1, "unitPrice", 1));
+        items.add(null);
+        body.put("items", items);
+
+        assertRefusedWithoutChange(400, 9999, () -> api.post("/inventory/transactions", admin, body));
+    }
+
+    @Test
+    void theSlipListsEndWithTheOrderId() {
+        long product = stocked(100);
+        long order = processingOrder(line(product, 10));
+        long forOrder = issueSlip(order, warehouse, line(product, 1));
+        long free = slip("OUT", "ADJUST", null, warehouse, line(product, 1));
+
+        for (String path : java.util.List.of("/inventory/transactions",
+                "/inventory/transactions/warehouse/" + warehouse, "/inventory/transactions/type/OUT",
+                "/inventory/transactions/status/PENDING",
+                "/inventory/transactions/date-range?start=2000-01-01T00:00:00&end=2100-01-01T00:00:00")) {
+            tools.jackson.databind.JsonNode rows = api.get(path, admin).data();
+            java.util.Map<Long, tools.jackson.databind.JsonNode> byId = new java.util.HashMap<>();
+            rows.forEach(row -> byId.put(row.path("id").asLong(), row));
+            assertThat(Reply.keys(byId.get(forOrder))).as(path).last().isEqualTo("orderId");
+            assertThat(byId.get(forOrder).path("orderId").asLong()).as(path).isEqualTo(order);
+            assertThat(byId.get(free).path("orderId").isNull()).as(path).isTrue();
+        }
+    }
+
     @Test
     void aFailedCreationDoesNotUseUpASlipNumber() {
         long product = stocked(100);

@@ -35,6 +35,12 @@ class EndToEndStockFlowTest extends StockApiTest {
         assertThat(seen.path("paidAmount").asDouble()).isEqualTo(15000);
         assertThat(seen.path("remainingDebt").asDouble()).isEqualTo(5000);
 
+        assertWarehouseReport(warehouse, 0, 0);
+        assertWarehouseReport(other, 6, 6000);
+        JsonNode summary = api.get("/reports/inventory/summary", admin).data();
+        assertThat(summary.path("totalQuantity").asInt()).isEqualTo(6);
+        assertThat(summary.path("totalValue").asDouble()).isEqualTo(6000);
+
         LocalDateTime now = LocalDateTime.now();
         Reply revenue = api.get("/reports/revenue/by-customer?year=" + now.getYear() + "&month="
                 + now.getMonthValue(), admin);
@@ -42,5 +48,15 @@ class EndToEndStockFlowTest extends StockApiTest {
         assertThat(revenue.data()).hasSize(1);
         assertThat(revenue.data().get(0).path("customerId").asLong()).isEqualTo(customer);
         assertThat(revenue.data().get(0).path("totalRevenue").asDouble()).isEqualTo(20000);
+    }
+
+    private void assertWarehouseReport(long warehouseId, int quantity, double value) {
+        Reply report = api.get("/reports/inventory/by-warehouse", admin);
+        ok(report);
+        JsonNode row = java.util.stream.StreamSupport.stream(report.data().spliterator(), false)
+                .filter(found -> found.path("warehouseId").asLong() == warehouseId)
+                .findFirst().orElseThrow();
+        assertThat(row.path("totalQuantity").asInt()).isEqualTo(quantity);
+        assertThat(row.path("totalValue").asDouble()).isEqualTo(value);
     }
 }

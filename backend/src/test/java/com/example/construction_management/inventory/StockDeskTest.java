@@ -149,14 +149,6 @@ class StockDeskTest extends StockApiTest {
         return Timestamp.valueOf(LocalDateTime.now().minusDays(days));
     }
 
-    /** Đơn của bản cũ: không giữ hàng. */
-    private long legacyOrder(long product, int quantity, String status, String stockStatus) {
-        long order = data.order(customer, data.employee(), product, "CANCELLED", 4000, 0L, 4000L);
-        jdbc.update("UPDATE orders SET status = ?, stock_status = ? WHERE id = ?", status, stockStatus, order);
-        jdbc.update("UPDATE order_items SET quantity = ? WHERE order_id = ?", quantity, order);
-        return order;
-    }
-
     private JsonNode get(String path) {
         Reply reply = api.get(path, admin);
         ok(reply);

@@ -44,6 +44,7 @@ GET,/inventory/balances/warehouse/{warehouseId},ADMIN SALE ACCOUNTANT WAREHOUSE
 GET,/inventory/balances/warehouse/{warehouseId}/product/{productId},ADMIN SALE ACCOUNTANT WAREHOUSE
 GET,/inventory/orders-to-issue,ADMIN WAREHOUSE
 GET,/inventory/reconciliation,ADMIN WAREHOUSE
+POST,/inventory/reconciliation/orders/{orderId}/settle,ADMIN
 GET,/inventory/sync/check,ADMIN WAREHOUSE
 GET,/inventory/sync/product/{productId}/total,ADMIN SALE ACCOUNTANT WAREHOUSE
 GET,/inventory/transactions,ADMIN WAREHOUSE
@@ -56,6 +57,7 @@ DELETE,/inventory/transactions/{id},ADMIN WAREHOUSE
 GET,/inventory/transactions/{id},ADMIN WAREHOUSE
 POST,/inventory/transactions/{id}/cancel,ADMIN WAREHOUSE
 POST,/inventory/transactions/{id}/complete,ADMIN WAREHOUSE
+POST,/inventory/transactions/{id}/link-order,ADMIN
 GET,/orders,ADMIN SALE ACCOUNTANT WAREHOUSE
 POST,/orders,ADMIN SALE
 GET,/orders/customer/{customerId},ADMIN SALE ACCOUNTANT WAREHOUSE

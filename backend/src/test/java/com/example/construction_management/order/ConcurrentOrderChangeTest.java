@@ -71,6 +71,21 @@ class ConcurrentOrderChangeTest extends StockApiTest {
         assertThat(stockOf(product)).isEqualTo(stock(100, 0));
     }
 
+    @RepeatedTest(10)
+    void startingToProcessWhileCancellingHasExactlyOneWinner() {
+        long product = stocked(100);
+        long order = order(line(product, 30));
+        moveOk(order, "CONFIRMED");
+
+        List<Reply> replies = Race.together(() -> move(order, "PROCESSING"), () -> cancel(order));
+
+        assertThat(replies).extracting(Reply::status).containsExactlyInAnyOrder(200, 400);
+        boolean processing = replies.get(0).is2xx();
+        assertThat(orderStatus(order)).isEqualTo(processing ? "PROCESSING" : "CANCELLED");
+        assertThat(stockStatus(order)).isEqualTo(processing ? "RESERVED" : "RELEASED");
+        assertThat(stockOf(product)).isEqualTo(stock(100, processing ? 30 : 0));
+    }
+
     /** Đơn khác đang giữ cùng món, nên trả hàng hai lần không bị ràng buộc "không âm" của database che mất. */
     @RepeatedTest(10)
     void cancellingTwiceAtOnceReleasesOnlyOnce() {
