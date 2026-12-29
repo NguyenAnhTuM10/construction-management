@@ -52,6 +52,7 @@ public enum ErrorCode {
     CATEGORY_NAME_EXISTS(2007, "Tên danh mục đã tồn tại", HttpStatus.CONFLICT),
     ACCOUNT_IN_USE(2008, "Tài khoản đã có chứng từ hoặc công việc liên quan, hãy khóa tài khoản thay vì xóa", HttpStatus.CONFLICT),
     DATA_CONFLICT(2009, "Dữ liệu trùng hoặc đang được dùng ở nơi khác", HttpStatus.CONFLICT),
+    CONCURRENT_CHANGE(2010, "Có người vừa thao tác cùng dữ liệu, hãy thử lại", HttpStatus.CONFLICT),
 
     // -------------------------------------------------------------------------
     // 3xxx: Lỗi Xác Thực / Ủy Quyền (Authentication/Authorization)
@@ -130,6 +131,10 @@ public enum ErrorCode {
     RECEIPT_CANNOT_HAVE_ORDER(5023, "Phiếu nhập không gắn được với đơn hàng", HttpStatus.BAD_REQUEST),
     STOCK_LIMIT_EXCEEDED(5024, "Số lượng vượt giới hạn hệ thống lưu được", HttpStatus.BAD_REQUEST),
     ORDER_STOCK_NOT_REJECTED(5025, "Chỉ giữ lại hàng cho đơn đang thiếu hàng", HttpStatus.CONFLICT),
+    ORDER_AMOUNT_TOO_LARGE(5026, "Thành tiền vượt giới hạn hệ thống lưu được, hãy kiểm lại số lượng và giá", HttpStatus.BAD_REQUEST),
+    ORDER_SLIP_MUST_BE_SALE(5027, "Phiếu xuất gắn với đơn phải có lý do bán hàng", HttpStatus.BAD_REQUEST),
+    SLIP_CANNOT_BE_LINKED(5028, "Chỉ gắn được phiếu xuất bán đã hoàn thành, chưa có đơn, vào một đơn chưa hủy", HttpStatus.CONFLICT),
+    ORDER_NOT_AWAITING_SLIP(5029, "Đơn không nằm trong danh sách đã giao mà thiếu phiếu xuất", HttpStatus.CONFLICT),
     INVALID_TASK_STATUS(5014, "Chỉ bắt đầu được công việc đang chờ làm", HttpStatus.CONFLICT),
     FORECAST_SERVICE_UNAVAILABLE(5015, "Dịch vụ dự báo đang không sẵn sàng, hãy thử lại sau", HttpStatus.SERVICE_UNAVAILABLE);
 

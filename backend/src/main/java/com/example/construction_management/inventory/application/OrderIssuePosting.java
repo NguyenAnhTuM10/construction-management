@@ -27,6 +27,7 @@ class OrderIssuePosting implements SlipPosting {
 
     @Override
     public void check(InventoryTransaction slip) {
+        StockSlip.requireSale(slip);
         Order order = slip.getOrder();
         boolean holdsStock = order.getStockStatus() == StockStatus.RESERVED
                 || order.getStockStatus() == StockStatus.ISSUED;

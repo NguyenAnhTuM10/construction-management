@@ -27,6 +27,7 @@ public interface InventoryTransactionMapper {
     InventoryTransactionResponse toResponse(InventoryTransaction transaction);
 
     @Mapping(target = "warehouseName", source = "warehouse.name")
+    @Mapping(target = "orderId", source = "order.id")
     @Mapping(target = "itemCount", expression = "java(transaction.getItems() != null ? transaction.getItems().size() : 0)")
     InventoryTransactionSummaryResponse toSummaryResponse(InventoryTransaction transaction);
 

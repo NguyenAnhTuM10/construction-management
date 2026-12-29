@@ -1,5 +1,8 @@
 package com.example.construction_management.inventory.application;
 
+import com.example.construction_management.exception.BusinessException;
+import com.example.construction_management.exception.ErrorCode;
+import com.example.construction_management.inventory.domain.TransactionReason;
 import com.example.construction_management.inventory.domain.InventoryTransaction;
 import com.example.construction_management.inventory.domain.InventoryTransactionItem;
 
@@ -17,6 +20,13 @@ public record StockSlip(long transactionId, long warehouseId, List<Line> lines) 
 
     public static StockSlip of(InventoryTransaction slip) {
         return new StockSlip(slip.getId(), slip.getWarehouse().getId(), linesOf(slip));
+    }
+
+    /** Phiếu gắn đơn luôn là phiếu bán, để trả hàng hay điều chỉnh không lỡ làm đơn thành đã xuất. */
+    static void requireSale(InventoryTransaction slip) {
+        if (slip.getReason() != TransactionReason.SALE) {
+            throw new BusinessException(ErrorCode.ORDER_SLIP_MUST_BE_SALE);
+        }
     }
 
     /** Cộng các dòng trùng sản phẩm. Dùng được cho phiếu chưa lưu, lúc kiểm trước khi cấp mã. */

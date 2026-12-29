@@ -1,5 +1,8 @@
 package com.example.construction_management.inventory.application;
 
+import com.example.construction_management.inventory.domain.InventoryTransaction;
+import com.example.construction_management.exception.BusinessException;
+import com.example.construction_management.exception.ErrorCode;
 import com.example.construction_management.entity.Order;
 import com.example.construction_management.inventory.domain.InventoryTransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,5 +29,22 @@ public class UnissuedQuantities {
         // Dòng hàng không dương của dữ liệu cũ cũng rơi ở đây
         quantities.values().removeIf(quantity -> quantity <= 0);
         return quantities;
+    }
+
+    /** Phần còn lại nếu tính thêm một phiếu chưa được đếm. */
+    public Map<Long, Long> after(Order order, InventoryTransaction slip) {
+        Map<Long, Long> quantities = of(order);
+        StockSlip.linesOf(slip).forEach(line -> quantities.computeIfPresent(line.productId(),
+                (productId, quantity) -> quantity > line.quantity() ? quantity - line.quantity() : null));
+        return quantities;
+    }
+
+    /** Phiếu chỉ được chứa món còn phải xuất của đơn, và không vượt số còn phải xuất. */
+    public void requireCovering(Order order, InventoryTransaction slip) {
+        Map<Long, Long> quantities = of(order);
+        if (StockSlip.linesOf(slip).stream()
+                .anyMatch(line -> line.quantity() > quantities.getOrDefault(line.productId(), 0L))) {
+            throw new BusinessException(ErrorCode.SLIP_EXCEEDS_ORDER);
+        }
     }
 }

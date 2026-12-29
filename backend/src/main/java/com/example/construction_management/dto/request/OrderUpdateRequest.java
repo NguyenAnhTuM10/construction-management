@@ -1,5 +1,6 @@
 package com.example.construction_management.dto.request;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
 import lombok.*;
 
@@ -15,5 +16,5 @@ public class OrderUpdateRequest {
     private Long customerId;
     private Long employeeId;
 
-    private List<@Valid OrderItemRequest> items;
+    private List<@NotNull(message = "Dòng hàng không được để trống") @Valid OrderItemRequest> items;
 }

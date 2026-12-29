@@ -34,6 +34,9 @@ import java.util.List;
 @Slf4j
 public class OrderService {
 
+    /** Sức chứa của các cột tiền DECIMAL(12,2). */
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
+
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
     private final PaymentRepository paymentRepository;
@@ -244,6 +247,10 @@ public class OrderService {
                     .subtotal(subtotal)
                     .build());
             total = total.add(subtotal);
+        }
+        // Mọi dòng đều dương nên tổng vừa thì từng dòng cũng vừa
+        if (total.compareTo(MAX_AMOUNT) > 0) {
+            throw new BusinessException(ErrorCode.ORDER_AMOUNT_TOO_LARGE);
         }
         return total;
     }

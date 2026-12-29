@@ -95,10 +95,17 @@ public class GlobalExceptionHandler {
         return respond(ErrorCode.RESOURCE_NOT_FOUND);
     }
 
-    @ExceptionHandler({DataIntegrityViolationException.class, PessimisticLockingFailureException.class})
-    ResponseEntity<ApiResponse<Void>> handleDataConflict(Exception ex) {
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiResponse<Void>> handleDataConflict(DataIntegrityViolationException ex) {
         log.warn("Data conflict: {}", ex.getClass().getSimpleName());
         return respond(ErrorCode.DATA_CONFLICT);
+    }
+
+    /** Hai thao tác khóa chéo nhau và database đã hủy một bên; dữ liệu không sai, làm lại là được. */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    ResponseEntity<ApiResponse<Void>> handleConcurrentChange(PessimisticLockingFailureException ex) {
+        log.warn("Concurrent change: {}", ex.getClass().getSimpleName());
+        return respond(ErrorCode.CONCURRENT_CHANGE);
     }
 
     @ExceptionHandler(RuntimeException.class)

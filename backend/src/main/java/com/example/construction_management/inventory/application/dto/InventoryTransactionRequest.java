@@ -31,7 +31,7 @@ public class InventoryTransactionRequest {
     private String note;
 
     @NotEmpty(message = "Danh sách sản phẩm không được để trống")
-    private List<@Valid InventoryTransactionItemRequest> items;
+    private List<@NotNull(message = "Dòng hàng không được để trống") @Valid InventoryTransactionItemRequest> items;
 }
 
 

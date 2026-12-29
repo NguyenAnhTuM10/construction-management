@@ -123,6 +123,17 @@ class JdbcStockQueries implements StockQueries {
             WHERE o.status = 'PENDING' AND o.stock_status = 'RESERVED' AND o.created_date < ?
             ORDER BY o.created_date, o.id""";
 
+    private static final String UNLINKED_SALE_SLIPS = """
+            SELECT t.id AS transaction_id, t.transaction_code, w.name AS warehouse_name, t.transaction_date,
+                   i.product_id, p.code, p.name AS product_name, p.unit, SUM(i.quantity) AS quantity
+            FROM inventory_transactions t
+                     JOIN inventory_transaction_items i ON i.transaction_id = t.id
+                     JOIN products p ON p.id = i.product_id
+                     JOIN warehouses w ON w.id = t.warehouse_id
+            WHERE t.type = 'OUT' AND t.reason = 'SALE' AND t.status = 'COMPLETED' AND t.order_id IS NULL
+            GROUP BY t.id, t.transaction_code, w.name, t.transaction_date, i.product_id, p.code, p.name, p.unit
+            ORDER BY t.transaction_date, t.id, i.product_id""";
+
     private static final String MISMATCHES = """
             SELECT p.id AS product_id, p.code, p.name AS product_name,
                    COALESCE(s.on_hand, 0) AS on_hand,
@@ -157,7 +168,7 @@ class JdbcStockQueries implements StockQueries {
         List<OrderToIssue> withoutSlip = orderLines(DELIVERED_WITHOUT_SLIP).stream()
                 .filter(order -> order.items().stream().anyMatch(item -> item.remaining() > 0))
                 .toList();
-        return new StockReconciliation(shortOrders(), withoutSlip, staleReservations());
+        return new StockReconciliation(shortOrders(), withoutSlip, staleReservations(), unlinkedSaleSlips());
     }
 
     @Override
@@ -201,6 +212,22 @@ class JdbcStockQueries implements StockQueries {
                             Duration.between(createdDate, now).toDays());
                 })
                 .list();
+    }
+
+    private List<StockReconciliation.UnlinkedSlip> unlinkedSaleSlips() {
+        Map<Long, StockReconciliation.UnlinkedSlip> slips = new LinkedHashMap<>();
+        jdbc.sql(UNLINKED_SALE_SLIPS).query(row -> {
+            long id = row.getLong("transaction_id");
+            if (!slips.containsKey(id)) {
+                slips.put(id, new StockReconciliation.UnlinkedSlip(id, row.getString("transaction_code"),
+                        row.getString("warehouse_name"),
+                        row.getTimestamp("transaction_date").toLocalDateTime(), new ArrayList<>()));
+            }
+            slips.get(id).items().add(new StockReconciliation.SlipItem(row.getLong("product_id"),
+                    row.getString("code"), row.getString("product_name"), row.getString("unit"),
+                    row.getLong("quantity")));
+        });
+        return List.copyOf(slips.values());
     }
 
     private record Order<T>(long id, String customerName, OrderStatus status, LocalDateTime createdDate,

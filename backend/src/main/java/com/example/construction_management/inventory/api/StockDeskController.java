@@ -1,5 +1,8 @@
 package com.example.construction_management.inventory.api;
 
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import com.example.construction_management.inventory.application.OrderReconciler;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.inventory.application.StockQueries;
 import com.example.construction_management.inventory.application.dto.OrderToIssue;
@@ -21,6 +24,7 @@ import java.util.List;
 public class StockDeskController {
 
     private final StockQueries stock;
+    private final OrderReconciler reconciler;
 
     @GetMapping("/orders-to-issue")
     public ApiResponse<List<OrderToIssue>> ordersToIssue() {
@@ -30,5 +34,13 @@ public class StockDeskController {
     @GetMapping("/reconciliation")
     public ApiResponse<StockReconciliation> reconciliation() {
         return ApiResponse.success(stock.reconciliation());
+    }
+
+    /** Đã kiểm kê lại kho: đơn cũ đã giao mà thiếu phiếu ra khỏi danh sách, không đổi số nào. */
+    @AllowedRoles(RoleName.ADMIN)
+    @PostMapping("/reconciliation/orders/{orderId}/settle")
+    public ApiResponse<Void> settleDeliveredOrder(@PathVariable Long orderId) {
+        reconciler.settleDeliveredOrder(orderId);
+        return ApiResponse.success("Đã ghi nhận kiểm kê cho đơn hàng");
     }
 }

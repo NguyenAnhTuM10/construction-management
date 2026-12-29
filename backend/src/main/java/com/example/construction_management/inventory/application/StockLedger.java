@@ -37,6 +37,12 @@ public interface StockLedger {
     /** Xuất phần chưa ai giữ (BR-K6). {@code orderId} khác null khi là phiếu bù cho đơn cũ đã giao. */
     void issueUnreserved(StockSlip slip, Long orderId);
 
+    /**
+     * Bỏ giữ phần mà một phiếu của bản cũ đã xuất cho đơn. Số trong kho không đổi vì phiếu đó đã trừ rồi.
+     * Vượt số còn giữ thì ném SLIP_EXCEEDS_ORDER.
+     */
+    void releaseIssuedEarlier(StockSlip slip, long orderId);
+
     /** Số còn giữ của đơn theo sản phẩm; món đã xuất hết không có trong kết quả. */
     Map<Long, Integer> held(long orderId);
 }

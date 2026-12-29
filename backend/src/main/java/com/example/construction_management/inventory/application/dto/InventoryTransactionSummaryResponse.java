@@ -20,4 +20,5 @@ public class InventoryTransactionSummaryResponse {
     private String status;
     private BigDecimal totalAmount;
     private Integer itemCount;
+    private Long orderId;
 }

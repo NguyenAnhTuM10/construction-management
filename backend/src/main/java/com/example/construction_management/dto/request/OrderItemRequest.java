@@ -30,5 +30,6 @@ public class OrderItemRequest {
 
     @NotNull(message = "Giá không được để trống")
     @DecimalMin(value = "0.0", inclusive = false, message = "Giá phải > 0")
+    @Digits(integer = 10, fraction = 2, message = "Giá có tối đa hai số lẻ")
     private BigDecimal price;
 }

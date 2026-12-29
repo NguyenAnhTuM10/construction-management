@@ -1,6 +1,8 @@
 
 package com.example.construction_management.inventory.api;
 
+import com.example.construction_management.inventory.application.dto.LinkOrderRequest;
+import com.example.construction_management.inventory.application.OrderReconciler;
 import com.example.construction_management.shared.security.AllowedRoles;
 import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
@@ -26,6 +28,7 @@ import java.util.List;
 @Tag(name = "Inventory Transaction", description = "Endpoints for managing inventory transactions")
 public class InventoryTransactionController {
     private final InventoryTransactionService transactionService;
+    private final OrderReconciler reconciler;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<InventoryTransactionSummaryResponse>>> getAllTransactions() {
@@ -79,6 +82,14 @@ public class InventoryTransactionController {
     @PostMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<InventoryTransactionResponse>> cancelTransaction(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(transactionService.cancelTransaction(id)));
+    }
+
+    /** Gắn phiếu xuất bán của bản cũ vào đơn mà nó đã xuất hàng cho. */
+    @AllowedRoles(RoleName.ADMIN)
+    @PostMapping("/{id}/link-order")
+    public ResponseEntity<ApiResponse<InventoryTransactionResponse>> linkOrder(
+            @PathVariable Long id, @Valid @RequestBody LinkOrderRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(reconciler.linkSlip(id, request.orderId())));
     }
 
     @DeleteMapping("/{id}")

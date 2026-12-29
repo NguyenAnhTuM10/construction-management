@@ -114,21 +114,7 @@ class JdbcStockLedger implements StockLedger {
             if (updated == 0) {
                 throw new BusinessException(ErrorCode.STOCK_LIMIT_EXCEEDED);
             }
-            // MySQL gán lần lượt từ trái sang: giá vốn phải đứng trước quantity để còn đọc được số cũ
-            jdbc.sql("""
-                            INSERT INTO inventory_balances (warehouse_id, product_id, quantity, average_cost, last_updated)
-                            VALUES (:warehouseId, :productId, :quantity, ROUND(:value / :quantity, 2), :now)
-                            ON DUPLICATE KEY UPDATE
-                                average_cost = ROUND((COALESCE(average_cost, 0) * quantity + :value)
-                                        / (quantity + :quantity), 2),
-                                quantity = quantity + :quantity,
-                                last_updated = :now""")
-                    .param("warehouseId", slip.warehouseId())
-                    .param("productId", line.productId())
-                    .param("quantity", line.quantity())
-                    .param("value", line.value())
-                    .param("now", now())
-                    .update();
+            putIntoWarehouse(slip.warehouseId(), line);
             append(slipMovement(slip, line, "RECEIPT", line.quantity(), 0, null));
         }
     }
@@ -138,14 +124,7 @@ class JdbcStockLedger implements StockLedger {
         lock(productIds(slip));
         List<StockShortage> shortages = new ArrayList<>();
         for (StockSlip.Line line : slip.lines()) {
-            int taken = jdbc.sql("""
-                            UPDATE stock_reservations SET quantity = quantity - :quantity
-                            WHERE order_id = :orderId AND product_id = :productId AND quantity >= :quantity""")
-                    .param("quantity", line.quantity())
-                    .param("orderId", orderId)
-                    .param("productId", line.productId())
-                    .update();
-            if (taken == 0) {
+            if (!takeHeld(orderId, line)) {
                 throw new BusinessException(ErrorCode.SLIP_EXCEEDS_ORDER);
             }
             if (!takeFromWarehouse(slip.warehouseId(), line)) {
@@ -164,7 +143,7 @@ class JdbcStockLedger implements StockLedger {
         if (!shortages.isEmpty()) {
             throw new InsufficientStockException(shortages);
         }
-        jdbc.sql("DELETE FROM stock_reservations WHERE order_id = ? AND quantity = 0").param(orderId).update();
+        deleteEmptyReservations(orderId);
     }
 
     @Override
@@ -191,6 +170,22 @@ class JdbcStockLedger implements StockLedger {
         if (!shortages.isEmpty()) {
             throw new InsufficientStockException(shortages);
         }
+    }
+
+    @Override
+    public void releaseIssuedEarlier(StockSlip slip, long orderId) {
+        lock(productIds(slip));
+        for (StockSlip.Line line : slip.lines()) {
+            if (!takeHeld(orderId, line)) {
+                throw new BusinessException(ErrorCode.SLIP_EXCEEDS_ORDER);
+            }
+            requireOneRow(jdbc.sql("UPDATE product_stock SET reserved = reserved - ? WHERE product_id = ?")
+                    .params(line.quantity(), line.productId())
+                    .update(), line.productId());
+            append(new Movement(line.productId(), null, "RELEASE", 0, -line.quantity(),
+                    "LINK:" + slip.transactionId() + ":" + line.productId(), orderId, slip.transactionId()));
+        }
+        deleteEmptyReservations(orderId);
     }
 
     @Override
@@ -224,6 +219,54 @@ class JdbcStockLedger implements StockLedger {
     private int warehouseQuantity(long warehouseId, long productId) {
         return jdbc.sql("SELECT quantity FROM inventory_balances WHERE warehouse_id = ? AND product_id = ?")
                 .params(warehouseId, productId).query(Integer.class).optional().orElse(0);
+    }
+
+    /**
+     * Cộng vào kho và tính lại giá vốn bình quân. Người gọi đã khóa dòng tồn của sản phẩm nên không ai chen vào giữa
+     * hai câu lệnh. Không dùng ON DUPLICATE KEY UPDATE: câu đó khóa cả khoảng trước dòng tìm thấy, làm hai phiếu nhập
+     * ở hai kho khóa chéo nhau.
+     */
+    private void putIntoWarehouse(long warehouseId, StockSlip.Line line) {
+        // MySQL gán lần lượt từ trái sang: giá vốn phải đứng trước quantity để còn đọc được số cũ
+        int updated = jdbc.sql("""
+                        UPDATE inventory_balances
+                        SET average_cost = ROUND((COALESCE(average_cost, 0) * quantity + :value)
+                                / (quantity + :quantity), 2),
+                            quantity = quantity + :quantity,
+                            last_updated = :now
+                        WHERE warehouse_id = :warehouseId AND product_id = :productId""")
+                .param("value", line.value())
+                .param("quantity", line.quantity())
+                .param("now", now())
+                .param("warehouseId", warehouseId)
+                .param("productId", line.productId())
+                .update();
+        if (updated == 0) {
+            jdbc.sql("""
+                            INSERT INTO inventory_balances (warehouse_id, product_id, quantity, average_cost, last_updated)
+                            VALUES (:warehouseId, :productId, :quantity, ROUND(:value / :quantity, 2), :now)""")
+                    .param("warehouseId", warehouseId)
+                    .param("productId", line.productId())
+                    .param("quantity", line.quantity())
+                    .param("value", line.value())
+                    .param("now", now())
+                    .update();
+        }
+    }
+
+    /** Trừ phần đơn đang giữ; false khi vượt số còn giữ hoặc đơn không giữ món này. */
+    private boolean takeHeld(long orderId, StockSlip.Line line) {
+        return jdbc.sql("""
+                        UPDATE stock_reservations SET quantity = quantity - :quantity
+                        WHERE order_id = :orderId AND product_id = :productId AND quantity >= :quantity""")
+                .param("quantity", line.quantity())
+                .param("orderId", orderId)
+                .param("productId", line.productId())
+                .update() == 1;
+    }
+
+    private void deleteEmptyReservations(long orderId) {
+        jdbc.sql("DELETE FROM stock_reservations WHERE order_id = ? AND quantity = 0").param(orderId).update();
     }
 
     private boolean takeFromWarehouse(long warehouseId, StockSlip.Line line) {

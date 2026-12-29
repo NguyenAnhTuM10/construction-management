@@ -26,7 +26,7 @@ A full-stack business management platform for construction material companies, c
 | Module | Highlights |
 |---|---|
 | **Authentication** | JWT access + refresh token, role-based access (ADMIN / SALE / ACCOUNTANT / WAREHOUSE / USER), BCrypt passwords |
-| **Orders** | Full order lifecycle (PENDING → CONFIRMED → PROCESSING → SHIPPING → COMPLETED / CANCELLED), stock auto-deduction on create, stock restore on cancel |
+| **Orders** | Full order lifecycle (PENDING → CONFIRMED → PROCESSING → SHIPPING → COMPLETED / CANCELLED), stock reserved on create and released on cancel, shipping only after the warehouse has issued everything |
 | **Payments** | Partial & full payment tracking, real-time debt calculation per customer, support for CASH / BANK\_TRANSFER / CHEQUE |
 | **Inventory** | Multi-warehouse stock management, stock reserved per order, IN/OUT vouchers with weighted-average cost (WAC), append-only movement log |
 | **HR & Payroll** | Employee & department management, monthly salary with overtime calculation (1.5× rate), pay status workflow |
@@ -226,7 +226,7 @@ Start the backend again. V4 runs once more.
 
 ### Stock data of an upgraded database
 
-The stock in the warehouses (`inventory_balances`) is kept as it is. The old `products.stock` column is renamed to `legacy_stock` and no longer used. Open orders reserve stock, oldest first; an order that cannot be fully reserved gets `stockStatus = REJECTED`. Delivered orders without enough completed stock-out vouchers are listed by `GET /inventory/reconciliation`. `GET /inventory/sync/check` returns an empty list when the stock tables agree.
+The stock in the warehouses (`inventory_balances`) is kept as it is. The old `products.stock` column is renamed to `legacy_stock` and no longer used. Open orders reserve stock, oldest first; an order that cannot be fully reserved gets `stockStatus = REJECTED`. Delivered orders without enough completed stock-out vouchers are listed by `GET /inventory/reconciliation`. The old user interface never saved which order a sale voucher was for, so those vouchers are listed there too: link each one to its order, otherwise the goods would leave the stock twice. `GET /inventory/sync/check` returns an empty list when the stock tables agree.
 
 ### Sample data
 
