@@ -29,7 +29,7 @@ const TRANSACTION_REASONS = {
   ]
 };
 
-// Dòng phiếu điền sẵn từ đơn: chỉ các món còn phải xuất
+// Dòng phiếu điền sẵn từ đơn: chỉ các món còn phải xuất, trừ phần đã nằm trong phiếu chờ hoàn thành
 const toIssueItems = (items) => items
   .filter(item => item.remaining > 0)
   .map(item => ({
@@ -38,7 +38,7 @@ const toIssueItems = (items) => items
     productCode: item.productCode,
     productName: item.productName,
     unit: item.unit,
-    quantity: item.remaining,
+    quantity: Math.max(item.remaining - item.pending, 0),
     remaining: item.remaining,
     unitPrice: item.unitPrice,
     note: ''

@@ -1,7 +1,12 @@
-import { Table, Button, Tag, Empty, Grid } from 'antd';
+import { Table, Button, Tag, Empty, Grid, Typography } from 'antd';
 import { ExportOutlined } from '@ant-design/icons';
 import { ORDER_STATUS } from '../orders/orderRules';
 import { formatDateTime } from '../../utils/formatters';
+
+const { Text } = Typography;
+
+// Phiếu đã lập đủ số nhưng chưa hoàn thành: lập thêm phiếu nữa là trùng
+const hasEnoughSlips = (order) => order.items.every((item) => item.remaining <= item.pending);
 
 /** Đơn còn phải lập phiếu xuất, kèm tiến độ từng món. `actionLabel` là chữ trên nút tạo phiếu. */
 const OrderIssueTable = ({ orders, loading, emptyText, actionLabel, onCreateSlip }) => {
@@ -26,6 +31,7 @@ const OrderIssueTable = ({ orders, loading, emptyText, actionLabel, onCreateSlip
       render: (items) => items.map((item) => (
         <div key={item.productId}>
           {item.productName}: <strong>{item.issued}/{item.ordered}</strong> {item.unit}
+          {item.pending > 0 && <div style={{ fontSize: 12, color: '#666' }}>phiếu chờ hoàn thành: {item.pending}</div>}
         </div>
       ))
     },
@@ -34,16 +40,17 @@ const OrderIssueTable = ({ orders, loading, emptyText, actionLabel, onCreateSlip
       key: 'actions',
       width: 160,
       fixed: fixedActions,
-      render: (_, order) => (
+      render: (_, order) => (hasEnoughSlips(order) ? (
+        <Text type="secondary">Đã lập đủ phiếu. Vào Giao dịch kho để hoàn thành.</Text>
+      ) : (
         <Button
           type="primary"
           icon={<ExportOutlined />}
-          disabled={order.items.every((item) => item.remaining <= 0)}
           onClick={() => onCreateSlip(order)}
         >
           {actionLabel}
         </Button>
-      )
+      ))
     }
   ];
 
