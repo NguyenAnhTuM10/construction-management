@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -126,7 +127,7 @@ class JdbcStockLedger implements StockLedger {
                     .param("productId", line.productId())
                     .param("quantity", line.quantity())
                     .param("value", line.value())
-                    .param("now", LocalDateTime.now())
+                    .param("now", now())
                     .update();
             append(slipMovement(slip, line, "RECEIPT", line.quantity(), 0, null));
         }
@@ -205,6 +206,11 @@ class JdbcStockLedger implements StockLedger {
         return held;
     }
 
+    /** Phải là Timestamp: driver mới đổi sang múi giờ của kết nối, giống cách Hibernate ghi và đọc. */
+    private static Timestamp now() {
+        return Timestamp.valueOf(LocalDateTime.now());
+    }
+
     private static List<Long> productIds(StockSlip slip) {
         return slip.lines().stream().map(StockSlip.Line::productId).toList();
     }
@@ -225,7 +231,7 @@ class JdbcStockLedger implements StockLedger {
                         UPDATE inventory_balances SET quantity = quantity - :quantity, last_updated = :now
                         WHERE warehouse_id = :warehouseId AND product_id = :productId AND quantity >= :quantity""")
                 .param("quantity", line.quantity())
-                .param("now", LocalDateTime.now())
+                .param("now", now())
                 .param("warehouseId", warehouseId)
                 .param("productId", line.productId())
                 .update() == 1;
@@ -255,11 +261,11 @@ class JdbcStockLedger implements StockLedger {
     private void append(Movement movement) {
         jdbc.sql("""
                         INSERT INTO stock_movements (product_id, warehouse_id, type, on_hand_change, reserved_change,
-                                                     source_key, order_id, transaction_id, created_by)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                                                     source_key, order_id, transaction_id, created_by, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(Arrays.asList(movement.productId(), movement.warehouseId(), movement.type(),
                         movement.onHandChange(), movement.reservedChange(), movement.sourceKey(), movement.orderId(),
-                        movement.transactionId(), currentUser.username()))
+                        movement.transactionId(), currentUser.username(), now()))
                 .update();
     }
 

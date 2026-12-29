@@ -5,6 +5,7 @@ import com.example.construction_management.support.StockApiTest;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,7 @@ class StockDeskTest extends StockApiTest {
         long second = stocked(100);
         long newer = processingOrder(line(first, 1));
         long older = processingOrder(line(second, 30, 200), line(first, 5), line(second, 10, 100));
-        jdbc.update("UPDATE orders SET created_date = ? WHERE id = ?", LocalDateTime.now().minusDays(3), older);
+        jdbc.update("UPDATE orders SET created_date = ? WHERE id = ?", daysAgo(3), older);
         issue(older, warehouse, line(first, 5), line(second, 15));
         order(line(first, 1));
         long issued = processingOrder(line(first, 2));
@@ -95,8 +96,8 @@ class StockDeskTest extends StockApiTest {
         long staleButConfirmed = order(line(plenty, 1));
         moveOk(staleButConfirmed, "CONFIRMED");
         jdbc.update("UPDATE orders SET created_date = ? WHERE id IN (?, ?)",
-                LocalDateTime.now().minusDays(10), stale, staleButConfirmed);
-        jdbc.update("UPDATE orders SET created_date = ? WHERE id = ?", LocalDateTime.now().minusDays(6), fresh);
+                daysAgo(10), stale, staleButConfirmed);
+        jdbc.update("UPDATE orders SET created_date = ? WHERE id = ?", daysAgo(6), fresh);
 
         JsonNode found = get("/inventory/reconciliation");
 
@@ -141,6 +142,11 @@ class StockDeskTest extends StockApiTest {
 
         assertThat(stockStatus(order)).isNull();
         assertThat(api.get("/orders/" + order, admin).data().path("stockStatus").isNull()).isTrue();
+    }
+
+    /** Kết nối đổi giờ sang UTC như Hibernate chỉ khi tham số là Timestamp. */
+    private static Timestamp daysAgo(int days) {
+        return Timestamp.valueOf(LocalDateTime.now().minusDays(days));
     }
 
     /** Đơn của bản cũ: không giữ hàng. */

@@ -6,6 +6,9 @@ import com.example.construction_management.support.StockApiTest;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.stream.IntStream;
@@ -81,5 +84,19 @@ class GoodsReceiptTest extends StockApiTest {
     private BigDecimal averageCost(long warehouseId, long product) {
         return jdbc.queryForObject("SELECT average_cost FROM inventory_balances WHERE warehouse_id = ?"
                 + " AND product_id = ?", BigDecimal.class, warehouseId, product);
+    }
+
+    /** Giờ ghi bằng SQL phải đọc lại đúng qua Hibernate, không lệch theo múi giờ của kết nối. */
+    @Test
+    void theWarehouseRowShowsTheRealTimeOfItsLastChange() {
+        long product = stocked(0);
+        receive(warehouse, line(product, 5));
+
+        String shown = api.get("/inventory/balances/warehouse/" + warehouse + "/product/" + product, admin)
+                .data().path("lastUpdated").asString();
+
+        assertThat(LocalDateTime.parse(shown)).isCloseTo(LocalDateTime.now(), within(1, ChronoUnit.MINUTES));
+        assertThat(jdbc.queryForObject("SELECT created_at FROM stock_movements WHERE product_id = ?", Timestamp.class,
+                product).toLocalDateTime()).isCloseTo(LocalDateTime.now(), within(1, ChronoUnit.MINUTES));
     }
 }
