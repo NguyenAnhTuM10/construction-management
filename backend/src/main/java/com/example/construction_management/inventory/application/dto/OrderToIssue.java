@@ -10,8 +10,11 @@ import java.util.List;
 public record OrderToIssue(Long orderId, String customerName, OrderStatus status, LocalDateTime createdDate,
                            List<Item> items) {
 
-    /** {@code unitPrice} là giá trên đơn; sản phẩm có nhiều dòng khác giá thì lấy giá bình quân, làm tròn hai số lẻ. */
+    /**
+     * {@code pending} là số nằm trong phiếu đã lập mà chưa hoàn thành, vẫn tính trong {@code remaining}.
+     * {@code unitPrice} là giá trên đơn; sản phẩm có nhiều dòng khác giá thì lấy giá bình quân, làm tròn hai số lẻ.
+     */
     public record Item(Long productId, String productCode, String productName, String unit, long ordered, long issued,
-                       long remaining, BigDecimal unitPrice) {
+                       long remaining, long pending, BigDecimal unitPrice) {
     }
 }

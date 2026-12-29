@@ -79,7 +79,7 @@ def main():
     cur.execute("""
         SELECT
             p.id            AS product_id,
-            p.stock         AS current_stock,
+            ps.on_hand - ps.reserved AS current_stock,
             fp.avg_daily_demand,
             fp.model_used   AS latest_model,
             fp.safety_stock,
@@ -87,6 +87,7 @@ def main():
             fp.eoq,
             fp.confidence_score
         FROM products p
+        JOIN product_stock ps ON ps.product_id = p.id
         JOIN forecast_predictions fp ON fp.id = (
             SELECT MAX(fp2.id) FROM forecast_predictions fp2
             WHERE fp2.product_id = p.id

@@ -198,6 +198,53 @@ DELETE FROM flyway_schema_history WHERE success = 0;
 
 Start the backend again. V2 runs once more.
 
+### Startup stops with `Không nâng cấp được: có ... dòng tồn kho đang âm`
+
+Migration V4 runs before the stock tables change. It stops if a warehouse holds a negative quantity, lists the first 20 rows (warehouse code, product code, quantity) with the total count, and changes no data. Open a MySQL shell on the database (`docker exec -it mysql_container mysql -uroot -p construction_db`), then:
+
+```sql
+-- 1. Find every negative row
+SELECT w.code AS warehouse, p.code AS product, b.quantity
+FROM inventory_balances b
+         JOIN warehouses w ON w.id = b.warehouse_id
+         JOIN products p ON p.id = b.product_id
+WHERE b.quantity < 0;
+
+-- 2. Set each one to the quantity you counted in the warehouse (0 or more).
+--    Replace 12, 'KHO001' and 'XM001' with your values.
+UPDATE inventory_balances b
+         JOIN warehouses w ON w.id = b.warehouse_id
+         JOIN products p ON p.id = b.product_id
+SET b.quantity = 12
+WHERE w.code = 'KHO001' AND p.code = 'XM001';
+
+-- 3. Remove the failed run from the Flyway history
+DELETE FROM flyway_schema_history WHERE success = 0;
+```
+
+Start the backend again. V4 runs once more.
+
+### Stock data of an upgraded database
+
+The stock in the warehouses (`inventory_balances`) is kept as it is. The old `products.stock` column is renamed to `legacy_stock` and no longer used. Open orders reserve stock, oldest first; an order that cannot be fully reserved gets `stockStatus = REJECTED`. Delivered orders without enough completed stock-out vouchers are listed by `GET /inventory/reconciliation`. `GET /inventory/sync/check` returns an empty list when the stock tables agree.
+
+### Sample data
+
+Start the backend first so that Flyway creates the schema, then load the scripts in `scripts/`. `seed_data.sql` **deletes the current data**.
+
+| Order | Script | What it adds |
+|---|---|---|
+| 1 | `seed_data.sql` | Catalog, staff, orders, payments, stock vouchers and stock |
+| 2 (optional) | `seed_supplement.sql` | Low stock scenarios for the forecast warnings. Run once, right after step 1. |
+| 3 (optional) | `python seed_historical_data.py` | Sales history for forecasting. History only: it does not change stock. |
+| 4 (optional) | `python seed_forecast_history.py` | Past forecast runs for the products that already have a forecast |
+
+With Docker Compose (the Python scripts default to port 3307; install them with `pip install -r requirements-scripts.txt`):
+
+```bash
+docker exec -i mysql_container sh -c 'mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" construction_db' < scripts/seed_data.sql
+```
+
 ### Tests
 
 `./mvnw verify` (in `backend/`) needs Docker running. Tests start their own MySQL container, so MySQL does not have to be installed.
