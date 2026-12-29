@@ -20,6 +20,7 @@ import com.example.construction_management.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -76,15 +77,17 @@ public class InventoryTransactionService {
         );
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public InventoryTransactionResponse createTransaction(InventoryTransactionRequest request) {
+        // Khóa đơn trước khi đọc trạng thái hay dòng hàng của nó
+        Order order = request.getOrderId() == null ? null : lockOrder(request.getOrderId());
+
         // Validate warehouse
         Warehouse warehouse = warehouseRepository.findById(request.getWarehouseId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.WAREHOUSE_NOT_EXISTED));
 
         // Create transaction
         InventoryTransaction transaction = InventoryTransaction.builder()
-                .transactionCode(slipCodes.next(TransactionType.valueOf(request.getType())))
                 .warehouse(warehouse)
                 .type(TransactionType.valueOf(request.getType()))
                 .reason(TransactionReason.valueOf(request.getReason()))
@@ -100,12 +103,7 @@ public class InventoryTransactionService {
             transaction.setSupplier(supplier);
         }
 
-        // Set order if exists
-        if (request.getOrderId() != null) {
-            Order order = orderRepository.findById(request.getOrderId())
-                    .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
-            transaction.setOrder(order);
-        }
+        transaction.setOrder(order);
 
         // Set created by
         transaction.setCreatedBy(currentAccount.require());
@@ -129,6 +127,10 @@ public class InventoryTransactionService {
         // Calculate total
         transaction.calculateTotal();
 
+        postingFor(transaction).check(transaction);
+        // Cấp mã sau cùng: phiếu bị từ chối không chiếm khóa của bộ đếm
+        transaction.setTransactionCode(slipCodes.next(transaction.getType()));
+
         // Save
         InventoryTransaction savedTransaction = transactionRepository.save(transaction);
 
@@ -140,10 +142,9 @@ public class InventoryTransactionService {
         return transactionMapper.toResponse(savedTransaction);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public InventoryTransactionResponse completeTransaction(Long id) {
-        InventoryTransaction transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSACTION_NOT_FOUND));
+        InventoryTransaction transaction = lockSlip(id);
 
         // Validate transaction status
         if (transaction.getStatus() == TransactionStatus.COMPLETED) {
@@ -154,7 +155,9 @@ public class InventoryTransactionService {
             throw new BusinessException(ErrorCode.CANNOT_COMPLETE_CANCELLED_TRANSACTION);
         }
 
-        // 1c: khóa đơn, khóa phiếu, chọn SlipPosting rồi check và post
+        SlipPosting posting = postingFor(transaction);
+        posting.check(transaction);
+        posting.post(transaction);
 
         transaction.setStatus(TransactionStatus.COMPLETED);
         InventoryTransaction savedTransaction = transactionRepository.save(transaction);
@@ -165,11 +168,9 @@ public class InventoryTransactionService {
         return transactionMapper.toResponse(savedTransaction);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public InventoryTransactionResponse cancelTransaction(Long id) {
-        InventoryTransaction transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSACTION_NOT_FOUND));
-
+        InventoryTransaction transaction = lockSlip(id);
         if (transaction.getStatus() == TransactionStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.CANNOT_CANCEL_COMPLETED_TRANSACTION);
         }
@@ -186,10 +187,9 @@ public class InventoryTransactionService {
         return transactionMapper.toResponse(savedTransaction);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteTransaction(Long id) {
-        InventoryTransaction transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSACTION_NOT_FOUND));
+        InventoryTransaction transaction = lockSlip(id);
 
         if (transaction.getStatus() == TransactionStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.CANNOT_DELETE_COMPLETED_TRANSACTION);
@@ -197,5 +197,24 @@ public class InventoryTransactionService {
 
         transactionRepository.deleteById(id);
         log.info("Xóa giao dịch: Code={}", transaction.getTransactionCode());
+    }
+
+    private Order lockOrder(Long orderId) {
+        return orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+    }
+
+    /** Khóa dòng đơn của phiếu (nếu có) rồi tới dòng phiếu; chỉ đọc trạng thái sau khi đã khóa. */
+    private InventoryTransaction lockSlip(Long id) {
+        transactionRepository.findOrderIdById(id).ifPresent(this::lockOrder);
+        return transactionRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSACTION_NOT_FOUND));
+    }
+
+    private SlipPosting postingFor(InventoryTransaction slip) {
+        return postings.stream()
+                .filter(posting -> posting.handles(slip))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Không có cách ghi sổ cho loại phiếu này"));
     }
 }

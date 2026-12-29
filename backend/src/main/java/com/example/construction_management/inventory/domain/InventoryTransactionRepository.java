@@ -34,5 +34,13 @@ public interface InventoryTransactionRepository extends JpaRepository<InventoryT
     @Query("SELECT t.order.id FROM InventoryTransaction t WHERE t.id = :id")
     Optional<Long> findOrderIdById(@Param("id") Long id);
 
+    /** Mỗi phần tử là {productId, tổng số đã xuất} của các phiếu xuất đã hoàn thành cho đơn. */
+    @Query("""
+            SELECT i.product.id, SUM(i.quantity)
+            FROM InventoryTransactionItem i
+            WHERE i.transaction.order.id = :orderId AND i.transaction.type = OUT AND i.transaction.status = COMPLETED
+            GROUP BY i.product.id""")
+    List<Object[]> sumIssuedByProduct(@Param("orderId") Long orderId);
+
     boolean existsByOrderIdAndTypeAndStatus(Long orderId, TransactionType type, TransactionStatus status);
 }

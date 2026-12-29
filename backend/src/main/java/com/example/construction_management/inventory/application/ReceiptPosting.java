@@ -1,6 +1,9 @@
 package com.example.construction_management.inventory.application;
 
 import com.example.construction_management.inventory.domain.InventoryTransaction;
+import com.example.construction_management.exception.BusinessException;
+import com.example.construction_management.exception.ErrorCode;
+import com.example.construction_management.inventory.domain.TransactionType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -13,16 +16,18 @@ class ReceiptPosting implements SlipPosting {
 
     @Override
     public boolean handles(InventoryTransaction slip) {
-        throw new UnsupportedOperationException("1c");
+        return slip.getType() == TransactionType.IN;
     }
 
     @Override
     public void check(InventoryTransaction slip) {
-        throw new UnsupportedOperationException("1c");
+        if (slip.getOrder() != null) {
+            throw new BusinessException(ErrorCode.RECEIPT_CANNOT_HAVE_ORDER);
+        }
     }
 
     @Override
     public void post(InventoryTransaction slip) {
-        throw new UnsupportedOperationException("1c");
+        ledger.receive(StockSlip.of(slip));
     }
 }
