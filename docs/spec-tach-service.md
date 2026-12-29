@@ -51,7 +51,7 @@ Về mặt kỹ thuật, một ứng dụng chia module là đủ cho quy mô hi
 
   Đơn nhiều sản phẩm thì xử lý theo `product_id` tăng dần để hai đơn không khóa chéo nhau. Thiếu một món thì cả đơn không giữ được.
 - **BR-K4.** Tạo đơn là giữ hàng. Sửa đơn (chỉ khi `PENDING`) là bỏ giữ cũ, giữ lại theo số mới. Hủy bằng **bất kỳ đường nào** cũng bỏ giữ.
-- **BR-K5.** Hàng chỉ rời kho qua phiếu xuất. Phiếu xuất cho đơn chỉ hoàn thành được khi đơn `PROCESSING`, và giảm cả `on_hand` lẫn `reserved`. Một đơn được xuất bằng nhiều phiếu từ nhiều kho.
+- **BR-K5.** Hàng chỉ rời kho qua phiếu xuất. Phiếu xuất cho đơn chỉ hoàn thành được khi đơn `PROCESSING`, và giảm cả `on_hand` lẫn `reserved`. Một đơn được xuất bằng nhiều phiếu từ nhiều kho. Phiếu xuất lý do bán hàng phải gắn với đơn. Đơn đã xuất một phần thì không sửa dòng hàng hay hủy được, vì chưa có luồng trả hàng.
 - **BR-K6.** Phiếu xuất không gắn đơn chỉ lấy được phần chưa bị giữ.
 - **BR-K7.** Mọi thay đổi tồn ghi một dòng vào `stock_movements`, chỉ thêm, không sửa, có khóa nguồn duy nhất. Bảng này thay `inventory_audit_logs` (hiện không được dùng).
 - **BR-K8.** Mã phiếu lấy từ bộ đếm có khóa theo loại, không dựa vào mã lớn nhất.
@@ -64,7 +64,7 @@ Trạng thái đơn giữ nguyên. Thêm **trạng thái hàng** (`stockStatus`)
 |---|---|---|
 | `WAITING` | Chờ kho trả lời (chỉ có từ giai đoạn 4) | Xem, sửa, hủy |
 | `RESERVED` | Đã giữ đủ | Chuyển sang `CONFIRMED`, `PROCESSING` |
-| `REJECTED` | Không đủ hàng, kèm danh sách món thiếu | Sửa số lượng để thử lại, hoặc hủy |
+| `REJECTED` | Không đủ hàng, kèm danh sách món thiếu. Trước giai đoạn 4 chỉ có ở đơn cũ: đặt thiếu hàng thì bị từ chối, không lưu đơn | Sửa số lượng để thử lại, hoặc hủy |
 | `ISSUED` | Đã xuất đủ | Chuyển sang `SHIPPING` |
 | `RELEASED` | Đã bỏ giữ vì hủy đơn | Không |
 
@@ -304,6 +304,9 @@ Là phần T6 trong [spec-nang-cap.md](spec-nang-cap.md). Phải sửa H14 trư�
 
 - **Tồn kho (1c):** lấy `inventory_balances` làm gốc. Đơn `PENDING`, `CONFIRMED`, `PROCESSING` chưa có phiếu xuất hoàn thành thì tạo lượt giữ hàng. Sản phẩm nào không đủ hàng để giữ thì đưa vào danh sách cho ADMIN xử lý, **không tự sửa số**.
 - **Đơn cũ đã giao mà không có phiếu xuất (1c):** hiện đơn đi tới `SHIPPING`, `COMPLETED` không cần phiếu xuất, nên `inventory_balances` có thể đang cao hơn thực tế. Liệt kê các đơn này để ADMIN quyết định tạo phiếu bù hoặc kiểm kê lại.
+  - Tạo phiếu bù gắn đơn: hàng lấy từ phần chưa ai giữ, dù đơn không còn `PROCESSING`. Kiểm kê lại thì ADMIN ghi nhận "đã kiểm kê", không đổi số nào.
+- **Phiếu xuất bán cũ không có mã đơn (1c):** giao diện cũ không gửi `orderId`, nên đơn đã xuất hàng vẫn bị coi là chưa xuất. Liệt kê các phiếu này để ADMIN gắn vào đúng đơn; gắn không đổi số trong kho, chỉ bỏ phần đơn đang giữ thừa.
+- **Đơn cũ không đủ hàng để giữ (1c):** thành `REJECTED`; nhập thêm rồi giữ lại bằng `POST /orders/{id}/reserve`.
 - **Công nợ (1d):** dựng `receivable_entries` từ đơn và thanh toán cũ, in bảng so sánh với `customers.debt` hiện tại.
 - **Khi tách (3c, 4a):** tạm ngừng ghi, chép sang schema mới giữ nguyên mã, so số dòng và tổng tiền, rồi mới chuyển gateway. Bảng cũ đổi tên, xóa ở phiên bản sau.
 - Trước mỗi lần chuyển phải sao lưu và thử khôi phục.
