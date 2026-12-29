@@ -52,6 +52,7 @@ public enum ErrorCode {
     CATEGORY_NAME_EXISTS(2007, "Tên danh mục đã tồn tại", HttpStatus.CONFLICT),
     ACCOUNT_IN_USE(2008, "Tài khoản đã có chứng từ hoặc công việc liên quan, hãy khóa tài khoản thay vì xóa", HttpStatus.CONFLICT),
     DATA_CONFLICT(2009, "Dữ liệu trùng hoặc đang được dùng ở nơi khác", HttpStatus.CONFLICT),
+    CONCURRENT_CHANGE(2010, "Có người vừa thao tác cùng dữ liệu, hãy thử lại", HttpStatus.CONFLICT),
 
     // -------------------------------------------------------------------------
     // 3xxx: Lỗi Xác Thực / Ủy Quyền (Authentication/Authorization)
@@ -121,6 +122,19 @@ public enum ErrorCode {
     CATEGORY_NAME_INVALID(5011, "Tên danh mục không được để trống và dài tối đa 100 ký tự", HttpStatus.BAD_REQUEST),
     WAREHOUSE_CODE_EXISTS(5012, "Mã kho đã tồn tại", HttpStatus.CONFLICT),
     SUPPLIER_CODE_EXISTS(5013, "Mã nhà cung cấp đã tồn tại", HttpStatus.CONFLICT),
+    ORDER_STOCK_NOT_RESERVED(5017, "Đơn chưa giữ đủ hàng nên chưa chuyển bước được", HttpStatus.CONFLICT),
+    ORDER_NOT_FULLY_ISSUED(5018, "Đơn chưa xuất đủ hàng khỏi kho nên chưa giao được", HttpStatus.CONFLICT),
+    ORDER_ALREADY_ISSUED(5019, "Đơn đã xuất hàng khỏi kho, không sửa hay hủy được", HttpStatus.CONFLICT),
+    ORDER_NOT_READY_TO_ISSUE(5020, "Chỉ xuất kho cho đơn đang xử lý và đã giữ hàng", HttpStatus.CONFLICT),
+    SLIP_EXCEEDS_ORDER(5021, "Phiếu có món không thuộc đơn hoặc vượt số còn phải xuất", HttpStatus.CONFLICT),
+    SALE_SLIP_NEEDS_ORDER(5022, "Phiếu xuất bán hàng phải gắn với một đơn hàng", HttpStatus.BAD_REQUEST),
+    RECEIPT_CANNOT_HAVE_ORDER(5023, "Phiếu nhập không gắn được với đơn hàng", HttpStatus.BAD_REQUEST),
+    STOCK_LIMIT_EXCEEDED(5024, "Số lượng vượt giới hạn hệ thống lưu được", HttpStatus.BAD_REQUEST),
+    ORDER_STOCK_NOT_REJECTED(5025, "Chỉ giữ lại hàng cho đơn đang thiếu hàng", HttpStatus.CONFLICT),
+    ORDER_AMOUNT_TOO_LARGE(5026, "Thành tiền vượt giới hạn hệ thống lưu được, hãy kiểm lại số lượng và giá", HttpStatus.BAD_REQUEST),
+    ORDER_SLIP_MUST_BE_SALE(5027, "Phiếu xuất gắn với đơn phải có lý do bán hàng", HttpStatus.BAD_REQUEST),
+    SLIP_CANNOT_BE_LINKED(5028, "Chỉ gắn được phiếu xuất bán đã hoàn thành, chưa có đơn, vào một đơn chưa hủy", HttpStatus.CONFLICT),
+    ORDER_NOT_AWAITING_SLIP(5029, "Đơn không nằm trong danh sách đã giao mà thiếu phiếu xuất", HttpStatus.CONFLICT),
     INVALID_TASK_STATUS(5014, "Chỉ bắt đầu được công việc đang chờ làm", HttpStatus.CONFLICT),
     FORECAST_SERVICE_UNAVAILABLE(5015, "Dịch vụ dự báo đang không sẵn sàng, hãy thử lại sau", HttpStatus.SERVICE_UNAVAILABLE);
 

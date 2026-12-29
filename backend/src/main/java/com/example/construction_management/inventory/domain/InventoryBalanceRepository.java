@@ -1,0 +1,49 @@
+// InventoryBalanceRepository.java
+package com.example.construction_management.inventory.domain;
+
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.repository.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+/** Chỉ đọc nên không kế thừa JpaRepository: không có save hay delete để gọi nhầm. */
+public interface InventoryBalanceRepository extends Repository<InventoryBalance, Long> {
+    List<InventoryBalance> findAll();
+
+    Optional<InventoryBalance> findByWarehouseIdAndProductId(Long warehouseId, Long productId);
+
+    List<InventoryBalance> findByWarehouseId(Long warehouseId);
+
+    List<InventoryBalance> findByProductId(Long productId);
+
+    @Query("SELECT b FROM InventoryBalance b WHERE b.quantity < ?1")
+    List<InventoryBalance> findLowStockProducts(Integer threshold);
+
+
+    @Query("SELECT COUNT(ib) FROM InventoryBalance ib WHERE ib.quantity < :threshold")
+    Long countLowStockProducts(@Param("threshold") Integer threshold);
+
+    @Query("SELECT COUNT(ib) FROM InventoryBalance ib WHERE ib.quantity = 0")
+    Long countOutOfStockProducts();
+
+    @Query("SELECT SUM(ib.quantity), SUM(ib.quantity * ib.averageCost) FROM InventoryBalance ib")
+    List<Object[]> getInventorySummary();
+
+    @Query("SELECT ib.warehouse.id, ib.warehouse.code, ib.warehouse.name, " +
+            "SUM(ib.quantity), SUM(ib.quantity * ib.averageCost), COUNT(ib) " +
+            "FROM InventoryBalance ib " +
+            "GROUP BY ib.warehouse.id, ib.warehouse.code, ib.warehouse.name " +
+            "ORDER BY ib.warehouse.name")
+    List<Object[]> getInventoryByWarehouse();
+
+
+
+
+    /**
+     * Tính tổng số lượng tồn kho của một sản phẩm trên tất cả các kho
+     */
+    @Query("SELECT COALESCE(SUM(ib.quantity), 0) FROM InventoryBalance ib WHERE ib.product.id = :productId")
+    Integer sumQuantityByProductId(@Param("productId") Long productId);
+}

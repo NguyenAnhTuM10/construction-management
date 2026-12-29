@@ -78,6 +78,10 @@ class ExistingDatabaseTest extends MySqlContainerTest {
         }
     }
 
+    /**
+     * Mẫu đã đổi có chủ đích ở 1c (AC D3, E2–E4, G2): {@code stock} là số bán được, sản phẩm thêm {@code onHand},
+     * {@code reserved}, đơn thêm {@code stockStatus}. Số trong mẫu tính tay từ seed cũ.
+     */
     @Test
     void adminGetsTheSameJsonAsBeforeCharacterForCharacter() throws IOException {
         TestDatabase database = TestDatabase.legacyWithData(MYSQL);

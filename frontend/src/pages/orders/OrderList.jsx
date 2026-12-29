@@ -10,7 +10,7 @@ import {
   ClockCircleOutlined, CheckCircleOutlined,
   CarOutlined, MoreOutlined, DollarOutlined
 } from '@ant-design/icons';
-import { PageHeader, Loading } from '../../components/common';
+import { PageHeader, Loading, getShortages, showStockError } from '../../components/common';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 import OrderFormModal from './OrderFormModal';
 import OrderDetailModal from './OrderDetailModal';
@@ -20,7 +20,9 @@ import productApi from '../../api/productApi';
 import employeeApi from '../../api/employeeApi';
 import { usePermission } from '../../hooks/usePermission';
 import { loadIf } from '../../utils/loadIf';
-import { ORDER_STATUS, canCancelOrder, canEditOrder, nextOrderStep } from './orderRules';
+import {
+  ORDER_STATUS, StockStatusTag, canCancelOrder, canEditOrder, nextOrderStep
+} from './orderRules';
 
 const { RangePicker } = DatePicker;
 
@@ -73,8 +75,47 @@ const OrderList = () => {
     }
   };
 
+  // Số bán được đổi sau mỗi lần giữ hoặc trả hàng. Tải hỏng thì giữ số đang có, server vẫn chặn
+  const refreshProducts = async () => {
+    if (!canEdit) return;
+    try {
+      const res = await productApi.getAll();
+      setProducts(res.data || res);
+    } catch {
+      // Không chặn thao tác đang làm
+    }
+  };
+
+  // Ghép bản server vừa trả vào dòng cũ, vì dòng danh sách và chi tiết không cùng đủ trường
+  const applyOrder = (updated) => {
+    setOrders(prev => prev.map(o => o.id === updated.id ? { ...o, ...updated } : o));
+  };
+
+  // Thao tác bị từ chối thường là do đơn đã đổi ở nơi khác: lấy lại số mới của server
+  const reloadOrders = async () => {
+    try {
+      const res = await orderApi.getAll();
+      setOrders(res.data || res);
+    } catch {
+      // Lỗi của thao tác vừa rồi đã được báo, giữ danh sách đang có
+    }
+  };
+
+  // Cửa sổ chi tiết đang mở cũng phải theo số mới. Form sửa thì không, để khỏi mất dữ liệu đang nhập
+  const syncOrder = async (id) => {
+    try {
+      const res = await orderApi.getById(id);
+      const fresh = res.data || res;
+      applyOrder(fresh);
+      setSelectedOrder(prev => (prev?.id === id ? fresh : prev));
+    } catch {
+      reloadOrders();
+    }
+  };
+
   // Handlers
   const handleCreate = () => {
+    refreshProducts();
     setSelectedOrder(null);
     setFormModalVisible(true);
   };
@@ -87,46 +128,63 @@ const OrderList = () => {
       openModal(true);
     } catch (error) {
       message.error(error.message || 'Không thể tải chi tiết đơn hàng');
+      reloadOrders();
     }
   };
 
   const handleViewDetail = (record) => openWithDetail(record, setDetailModalVisible);
 
-  const handleEdit = (record) => openWithDetail(record, setFormModalVisible);
+  const handleEdit = (record) => {
+    refreshProducts();
+    openWithDetail(record, setFormModalVisible);
+  };
 
   const handleUpdateStatus = async (record, newStatus) => {
     try {
-      await orderApi.updateStatus(record.id, newStatus);
-      setOrders(prev => prev.map(o => 
-        o.id === record.id ? { ...o, status: newStatus } : o
-      ));
+      const res = await orderApi.updateStatus(record.id, newStatus);
+      applyOrder(res.data || res);
       message.success(`Cập nhật trạng thái thành công!`);
       setDetailModalVisible(false);
     } catch (error) {
       message.error(error.message || 'Không thể cập nhật trạng thái');
+      syncOrder(record.id);
     }
   };
 
   const handleCancel = async (record) => {
     try {
-      await orderApi.cancel(record.id);
-      setOrders(prev => prev.map(o => 
-        o.id === record.id ? { ...o, status: 'CANCELLED' } : o
-      ));
+      const res = await orderApi.cancel(record.id);
+      applyOrder(res.data || res);
       message.success('Đã hủy đơn hàng');
       setDetailModalVisible(false);
     } catch (error) {
       message.error(error.message || 'Không thể hủy đơn hàng');
+      syncOrder(record.id);
     }
   };
 
+  const handleReserve = async (record) => {
+    try {
+      const res = await orderApi.reserve(record.id);
+      const updated = res.data || res;
+      applyOrder(updated);
+      setSelectedOrder(updated);
+      message.success('Đã giữ hàng cho đơn');
+    } catch (error) {
+      const shortages = getShortages(error);
+      if (shortages) setSelectedOrder({ ...record, shortages });
+      showStockError(error, 'Không thể giữ hàng');
+      if (!shortages) syncOrder(record.id);
+    }
+  };
+
+  /** Lỗi thì ném lại để form giữ nguyên dữ liệu và hiện lý do. */
   const handleFormSuccess = async (orderData) => {
     try {
       if (selectedOrder) {
         // Update
         const res = await orderApi.update(selectedOrder.id, orderData);
-        const updated = res.data || res;
-        setOrders(prev => prev.map(o => o.id === selectedOrder.id ? updated : o));
+        applyOrder(res.data || res);
         message.success('Cập nhật đơn hàng thành công!');
       } else {
         // Create
@@ -138,7 +196,9 @@ const OrderList = () => {
       setFormModalVisible(false);
       setSelectedOrder(null);
     } catch (error) {
-      message.error(error.message || 'Có lỗi xảy ra');
+      if (getShortages(error)) await refreshProducts();
+      if (selectedOrder && error.status === 409) reloadOrders();
+      throw error;
     }
   };
 
@@ -190,7 +250,13 @@ const OrderList = () => {
         },
         step && {
           key: step.key,
-          label: step.label,
+          label: step.disabledReason ? (
+            <div>
+              {step.label}
+              <div style={{ fontSize: 12 }}>{step.disabledReason}</div>
+            </div>
+          ) : step.label,
+          disabled: !!step.disabledReason,
           onClick: () => handleUpdateStatus(record, step.status)
         },
         canCancelOrder(record, can) && {
@@ -278,6 +344,13 @@ const OrderList = () => {
         value: key
       })),
       onFilter: (value, record) => record.status === value
+    },
+    {
+      title: 'Hàng',
+      dataIndex: 'stockStatus',
+      key: 'stockStatus',
+      width: 130,
+      render: (stockStatus) => <StockStatusTag status={stockStatus} />
     },
     {
       title: 'NV bán hàng',
@@ -451,7 +524,7 @@ const OrderList = () => {
           columns={columns}
           dataSource={filteredOrders}
           rowKey="id"
-          scroll={{ x: 1200 }}
+          scroll={{ x: 1330 }}
           pagination={{
             pageSize: 10,
             showSizeChanger: true,
@@ -487,6 +560,7 @@ const OrderList = () => {
         }}
         onUpdateStatus={handleUpdateStatus}
         onCancelOrder={handleCancel}
+        onReserve={handleReserve}
       />
     </div>
   );

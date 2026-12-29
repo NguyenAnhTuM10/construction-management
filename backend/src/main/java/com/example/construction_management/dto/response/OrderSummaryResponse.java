@@ -1,5 +1,6 @@
 package com.example.construction_management.dto.response;
 
+import com.example.construction_management.enums.StockStatus;
 import com.example.construction_management.enums.OrderStatus;
 import lombok.*;
 
@@ -24,4 +25,5 @@ public class OrderSummaryResponse {
     private Integer itemCount;
     private BigDecimal paidAmount;
     private BigDecimal remainingDebt;
+    private StockStatus stockStatus;
 }

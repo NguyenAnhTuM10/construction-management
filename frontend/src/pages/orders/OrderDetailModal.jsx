@@ -5,11 +5,13 @@ import {
 import { UserOutlined, PhoneOutlined, CalendarOutlined } from '@ant-design/icons';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 import { usePermission } from '../../hooks/usePermission';
-import { ORDER_STATUS, canCancelOrder, nextOrderStep } from './orderRules';
+import {
+  ORDER_STATUS, StockStatusTag, canCancelOrder, canReserveOrder, nextOrderStep
+} from './orderRules';
 
 const { Title, Text } = Typography;
 
-const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOrder }) => {
+const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOrder, onReserve }) => {
   const { can } = usePermission();
   if (!order) return null;
   const canViewPayment = can('orders.viewPayment');
@@ -17,6 +19,19 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOr
 
   const statusConfig = ORDER_STATUS[order.status];
   const debt = order.total - order.paidAmount;
+
+  const shortageColumns = [
+    { title: 'Sản phẩm', dataIndex: 'productName', key: 'productName' },
+    { title: 'Cần', dataIndex: 'requested', key: 'requested', width: 80, align: 'right' },
+    {
+      title: 'Còn',
+      dataIndex: 'available',
+      key: 'available',
+      width: 80,
+      align: 'right',
+      render: (available) => <Text type="danger">{available}</Text>
+    }
+  ];
 
   // Columns cho bảng sản phẩm
   const columns = [
@@ -65,20 +80,36 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOr
   return (
     <Modal
       title={
-        <Space>
+        <Space wrap style={{ paddingRight: 24 }}>
           <span>Chi tiết đơn hàng</span>
           <Tag color="blue">#{order.id}</Tag>
           <Tag color={statusConfig.color} icon={statusConfig.icon}>
             {statusConfig.label}
           </Tag>
+          <StockStatusTag status={order.stockStatus} />
         </Space>
       }
       open={visible}
       onCancel={onCancel}
       width={900}
       footer={[
+        step?.disabledReason && (
+          <Text key="reason" type="secondary" style={{ marginRight: 8 }}>
+            {step.disabledReason}
+          </Text>
+        ),
+        canReserveOrder(order, can) && (
+          <Button key="reserve" type="primary" onClick={() => onReserve(order)}>
+            Giữ lại hàng
+          </Button>
+        ),
         step && (
-          <Button key={step.key} type="primary" onClick={() => onUpdateStatus(order, step.status)}>
+          <Button
+            key={step.key}
+            type="primary"
+            disabled={!!step.disabledReason}
+            onClick={() => onUpdateStatus(order, step.status)}
+          >
             {step.label}
           </Button>
         ),
@@ -92,9 +123,29 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOr
         </Button>
       ]}
     >
+      {order.stockStatus === 'REJECTED' && order.status !== 'CANCELLED' && (
+        <div style={{ marginBottom: 24 }}>
+          {order.shortages?.length ? (
+            <>
+              <Text strong type="danger">Món thiếu hàng</Text>
+              <Table
+                columns={shortageColumns}
+                dataSource={order.shortages}
+                rowKey="productId"
+                pagination={false}
+                size="small"
+                scroll={{ x: 'max-content' }}
+              />
+            </>
+          ) : (
+            <Text type="secondary">Kho hiện đã đủ hàng, có thể giữ lại cho đơn này.</Text>
+          )}
+        </div>
+      )}
+
       {/* Thông tin chung */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col span={canViewPayment ? 16 : 24}>
+        <Col xs={24} md={canViewPayment ? 16 : 24}>
           <Card size="small" title="Thông tin khách hàng">
             <Descriptions column={1} size="small">
               <Descriptions.Item label={<><UserOutlined /> Khách hàng</>}>
@@ -116,7 +167,7 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOr
         </Col>
         
         {canViewPayment && (
-          <Col span={8}>
+          <Col xs={24} md={8}>
             <Card size="small" title="Thanh toán">
               <Statistic 
                 title="Tổng tiền" 
@@ -154,6 +205,7 @@ const OrderDetailModal = ({ visible, order, onCancel, onUpdateStatus, onCancelOr
           rowKey="id"
           pagination={false}
           size="small"
+          scroll={{ x: 560 }}
           summary={() => (
             <Table.Summary>
               <Table.Summary.Row>

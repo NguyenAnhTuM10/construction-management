@@ -23,6 +23,8 @@ const PaymentList = lazy(() => import('../pages/payments/PaymentList'));
 const SupplierList = lazy(() => import('../pages/suppliers/SupplierList'));
 const InventoryList = lazy(() => import('../pages/inventory/InventoryList'));
 const TransactionList = lazy(() => import('../pages/inventory/TransactionList'));
+const OrdersToIssue = lazy(() => import('../pages/inventory/OrdersToIssue'));
+const StockReconciliation = lazy(() => import('../pages/inventory/StockReconciliation'));
 const ForecastDashboard = lazy(() => import('../pages/forecast/ForecastDashboard'));
 const EmployeeList = lazy(() => import('../pages/employees/EmployeeList'));
 const SalaryList = lazy(() => import('../pages/salaries/SalaryList'));
@@ -45,6 +47,8 @@ const PAGES = {
   warehouses: InventoryList,
   'inventory-balance': InventoryList,
   transactions: TransactionList,
+  'orders-to-issue': OrdersToIssue,
+  'stock-reconciliation': StockReconciliation,
   forecast: ForecastDashboard,
   suppliers: SupplierList,
   employees: EmployeeList,

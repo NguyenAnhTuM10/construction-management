@@ -12,29 +12,43 @@ SET NAMES 'utf8mb4';
 -- A. CẬP NHẬT TỒN KHO — tạo tình huống báo động
 -- ============================================================
 
--- CRITICAL: Sơn Dulux WeatherShield 18L (id=8) — stock 12, safety_stock 20
-UPDATE products           SET stock    = 12 WHERE id = 8;
-UPDATE inventory_balances SET quantity = 12 WHERE product_id = 8  AND warehouse_id = 1;
+-- Số ở đây là số BÁN ĐƯỢC muốn có; trong kho = bán được + đang giữ cho đơn.
+CREATE TEMPORARY TABLE seed_targets (
+    product_id BIGINT PRIMARY KEY,
+    sellable   INT NOT NULL
+);
 
--- CRITICAL: CB MCB LS BKN 20A 2P (id=14) — stock 18, safety_stock 20
-UPDATE products           SET stock    = 18 WHERE id = 14;
-UPDATE inventory_balances SET quantity = 18 WHERE product_id = 14 AND warehouse_id = 1;
+INSERT INTO seed_targets (product_id, sellable) VALUES
+(8,  12),  -- CRITICAL: Sơn Dulux WeatherShield 18L, safety_stock 20
+(14, 18),  -- CRITICAL: CB MCB LS BKN 20A 2P, safety_stock 20
+(7,  35),  -- HIGH: Tôn Lạnh Mạ Kẽm 0.3mm, còn ~5 ngày
+(3,  60),  -- HIGH: Đá Dăm 1x2, còn ~4 ngày
+(20, 30),  -- HIGH: Xẻng Thi Công Cán Gỗ, còn ~3 ngày
+(9,  28);  -- MEDIUM: Sơn Jotun Majestic 5L, còn ~9 ngày
 
--- HIGH: Tôn Lạnh Mạ Kẽm 0.3mm (id=7) — stock 35, còn ~5 ngày
-UPDATE products           SET stock    = 35 WHERE id = 7;
-UPDATE inventory_balances SET quantity = 35 WHERE product_id = 7  AND warehouse_id = 1;
+-- Sổ biến động chỉ thêm dòng, nên phần chênh được ghi thành một dòng mới trước khi đổi số kho
+INSERT INTO stock_movements (product_id, warehouse_id, type, on_hand_change, source_key)
+SELECT b.product_id, b.warehouse_id,
+       IF(t.sellable + s.reserved > b.quantity, 'RECEIPT', 'ISSUE'),
+       t.sellable + s.reserved - b.quantity,
+       CONCAT('SEED:', UUID_SHORT())
+FROM inventory_balances b
+         JOIN seed_targets t ON t.product_id = b.product_id
+         JOIN product_stock s ON s.product_id = b.product_id
+WHERE b.warehouse_id = 1
+  AND t.sellable + s.reserved <> b.quantity;
 
--- HIGH: Đá Dăm 1x2 (id=3) — stock 60, còn ~4 ngày
-UPDATE products           SET stock    = 60 WHERE id = 3;
-UPDATE inventory_balances SET quantity = 60 WHERE product_id = 3  AND warehouse_id = 1;
+UPDATE inventory_balances b
+    JOIN seed_targets t ON t.product_id = b.product_id
+    JOIN product_stock s ON s.product_id = b.product_id
+SET b.quantity = t.sellable + s.reserved
+WHERE b.warehouse_id = 1;
 
--- HIGH: Xẻng Thi Công Cán Gỗ (id=20) — stock 30, còn ~3 ngày
-UPDATE products           SET stock    = 30 WHERE id = 20;
-UPDATE inventory_balances SET quantity = 30 WHERE product_id = 20 AND warehouse_id = 1;
+UPDATE product_stock s
+    JOIN seed_targets t ON t.product_id = s.product_id
+SET s.on_hand = (SELECT COALESCE(SUM(b.quantity), 0) FROM inventory_balances b WHERE b.product_id = s.product_id);
 
--- MEDIUM: Sơn Jotun Majestic 5L (id=9) — stock 28, còn ~9 ngày
-UPDATE products           SET stock    = 28 WHERE id = 9;
-UPDATE inventory_balances SET quantity = 28 WHERE product_id = 9  AND warehouse_id = 1;
+DROP TEMPORARY TABLE seed_targets;
 
 -- ============================================================
 -- B. CẬP NHẬT FORECAST CŨ cho product đã có prediction
@@ -102,6 +116,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================
 -- Tóm tắt sau supplement:
+--   (stock dưới đây là số bán được)
 --   CRITICAL : Sơn Dulux WeatherShield (stock 12, 0 ngày)
 --              CB MCB LS BKN 20A 2P   (stock 18, 0 ngày)
 --   HIGH     : Đá Dăm 1x2             (stock 60, 4 ngày)

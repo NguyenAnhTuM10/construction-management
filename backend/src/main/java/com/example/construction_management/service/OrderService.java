@@ -10,6 +10,7 @@ import com.example.construction_management.dto.response.OrderResponse;
 import com.example.construction_management.dto.response.OrderSummaryResponse;
 import com.example.construction_management.entity.*;
 import com.example.construction_management.enums.OrderStatus;
+import com.example.construction_management.enums.StockStatus;
 import com.example.construction_management.exception.BusinessException;
 import com.example.construction_management.exception.ErrorCode;
 import com.example.construction_management.mapper.OrderMapper;
@@ -17,11 +18,11 @@ import com.example.construction_management.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -33,13 +34,16 @@ import java.util.List;
 @Slf4j
 public class OrderService {
 
+    /** Sức chứa của các cột tiền DECIMAL(12,2). */
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
+
     private final OrderRepository orderRepository;
-    private final OrderItemRepository orderItemRepository;
     private final CustomerRepository customerRepository;
     private final PaymentRepository paymentRepository;
     private final OrderEmployeeResolver orderEmployees;
     private final ProductRepository productRepository;
     private final OrderMapper orderMapper;
+    private final OrderStock orderStock;
 
     /**
      * Lấy tất cả đơn hàng (summary)
@@ -58,7 +62,11 @@ public class OrderService {
     public OrderResponse getOrderById(Long id) {
         log.info("Getting order by id: {}", id);
         Order order = findOrderById(id);
-        return orderMapper.toResponse(order);
+        OrderResponse response = orderMapper.toResponse(order);
+        if (order.getStockStatus() == StockStatus.REJECTED) {
+            response.setShortages(orderStock.shortagesOf(order));
+        }
+        return response;
     }
 
     /**
@@ -102,255 +110,196 @@ public class OrderService {
     }
 
     /**
-     * Tạo đơn hàng mới
+     * Tạo đơn hàng mới và giữ hàng cho nó. Thiếu một món thì không lưu đơn.
      */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderResponse createOrder(OrderCreateRequest request) {
-        log.info("Creating new order for customer: {}", request.getCustomerId());
-
-        // Validate customer
-        Customer customer = customerRepository.findById(request.getCustomerId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.CUSTOMER_NOT_FOUND));
-
-        Employee employee = orderEmployees.forNewOrder(request.getEmployeeId());
-
-        // Tạo Order
         Order order = Order.builder()
-                .customer(customer)
-                .employee(employee)
+                .customer(findCustomer(request.getCustomerId()))
+                .employee(orderEmployees.forNewOrder(request.getEmployeeId()))
                 .status(OrderStatus.PENDING)
                 .createdDate(LocalDateTime.now())
-                .items(new ArrayList<>())
                 .build();
-
-        // Tạo OrderItems và tính tổng
-        BigDecimal total = BigDecimal.ZERO;
-        for (OrderItemRequest itemRequest : request.getItems()) {
-            Product product = productRepository.findById(itemRequest.getProductId())
-                    .orElseThrow(() -> new BusinessException(ErrorCode.PRODUCT_NOT_FOUND));
-
-            // Kiểm tra tồn kho
-            if (product.getStock() < itemRequest.getQuantity()) {
-                throw new BusinessException(
-                        ErrorCode.INSUFFICIENT_STOCK
-
-                );
-            }
-
-            // Tạo OrderItem
-            BigDecimal subtotal = itemRequest.getPrice()
-                    .multiply(BigDecimal.valueOf(itemRequest.getQuantity()));
-
-            OrderItem orderItem = OrderItem.builder()
-                    .order(order)
-                    .product(product)
-                    .quantity(itemRequest.getQuantity())
-                    .price(itemRequest.getPrice())
-                    .subtotal(subtotal)
-                    .build();
-
-            order.getItems().add(orderItem);
-            total = total.add(subtotal);
-
-            // Giảm tồn kho
-            product.setStock(product.getStock() - itemRequest.getQuantity());
-            productRepository.save(product);
-        }
-
+        BigDecimal total = replaceItems(order, request.getItems());
         order.setTotal(total);
         order.setRemainingDebt(total);
-        Order savedOrder = orderRepository.save(order);
 
-        log.info("Order created successfully with id: {}", savedOrder.getId());
-        return orderMapper.toResponse(savedOrder);
+        // Lượt giữ hàng trỏ tới đơn nên đơn phải có mặt trong database trước
+        orderRepository.saveAndFlush(order);
+        orderStock.reserve(order);
+
+        log.info("Order created successfully with id: {}", order.getId());
+        return orderMapper.toResponse(order);
     }
 
     /**
-     * Cập nhật đơn hàng
+     * Cập nhật đơn hàng đang chờ xác nhận. Đổi dòng hàng thì giữ lại hàng theo số mới.
      */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderResponse updateOrder(Long id, OrderUpdateRequest request) {
-        log.info("Updating order id: {}", id);
+        Order order = lockOrder(id);
 
-        Order order = findOrderById(id);
-
-        // Chỉ cho phép cập nhật khi status = PENDING
         if (order.getStatus() != OrderStatus.PENDING) {
-            throw new BusinessException(
-                    ErrorCode.BUSINESS_ERROR
-
-            );
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR);
         }
 
-        // Update customer nếu có
         if (request.getCustomerId() != null) {
-            Customer customer = customerRepository.findById(request.getCustomerId())
-                    .orElseThrow(() -> new BusinessException(ErrorCode.CUSTOMER_NOT_FOUND));
-            order.setCustomer(customer);
+            order.setCustomer(findCustomer(request.getCustomerId()));
         }
-
         orderEmployees.chosenByCaller(request.getEmployeeId()).ifPresent(order::setEmployee);
 
-        // Update items nếu có
         if (request.getItems() != null && !request.getItems().isEmpty()) {
-            // Hoàn lại tồn kho cũ
-            for (OrderItem item : order.getItems()) {
-                Product product = item.getProduct();
-                product.setStock(product.getStock() + item.getQuantity());
-                productRepository.save(product);
-            }
-
-            // Xóa items cũ
-            order.getItems().clear();
-
-            // Tạo items mới
-            BigDecimal total = BigDecimal.ZERO;
-            for (OrderItemRequest itemRequest : request.getItems()) {
-                Product product = productRepository.findById(itemRequest.getProductId())
-                        .orElseThrow(() -> new BusinessException(ErrorCode.PRODUCT_NOT_FOUND));
-
-                if (product.getStock() < itemRequest.getQuantity()) {
-                    throw new BusinessException(
-                            ErrorCode.INSUFFICIENT_STOCK
-
-                    );
-                }
-
-                BigDecimal subtotal = itemRequest.getPrice()
-                        .multiply(BigDecimal.valueOf(itemRequest.getQuantity()));
-
-                OrderItem orderItem = OrderItem.builder()
-                        .order(order)
-                        .product(product)
-                        .quantity(itemRequest.getQuantity())
-                        .price(itemRequest.getPrice())
-                        .subtotal(subtotal)
-                        .build();
-
-                order.getItems().add(orderItem);
-                total = total.add(subtotal);
-
-                product.setStock(product.getStock() - itemRequest.getQuantity());
-                productRepository.save(product);
-            }
-
-            order.setTotal(total);
+            requireNothingIssued(order);
+            order.setTotal(replaceItems(order, request.getItems()));
             // Tổng tiền đổi thì số còn nợ của đơn phải tính lại
             order.updatePaymentStatus();
+            orderRepository.flush();
+            orderStock.replace(order);
         }
 
-        Order updatedOrder = orderRepository.save(order);
         log.info("Order updated successfully: {}", id);
-        return orderMapper.toResponse(updatedOrder);
+        return orderMapper.toResponse(order);
     }
 
     /**
-     * Cập nhật trạng thái đơn hàng
+     * Cập nhật trạng thái đơn hàng. Hủy bằng đường này cũng bỏ giữ hàng như cancelOrder.
      */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderResponse updateOrderStatus(Long id, OrderStatusUpdateRequest request) {
-        log.info("Updating order status id: {} to {}", id, request.getStatus());
+        Order order = lockOrder(id);
+        OrderStatus next = request.getStatus();
 
-        Order order = findOrderById(id);
+        requireNextStep(order.getStatus(), next);
+        if (next == OrderStatus.CANCELLED) {
+            cancel(order);
+        } else {
+            requireStockFor(next, order);
+            order.setStatus(next);
+        }
 
-        // Validate chuyển trạng thái hợp lệ
-        validateStatusTransition(order.getStatus(), request.getStatus());
-
-        order.setStatus(request.getStatus());
-        Order updatedOrder = orderRepository.save(order);
-
-        log.info("Order status updated successfully: {}", id);
-        return orderMapper.toResponse(updatedOrder);
+        log.info("Order {} moved to {}", id, next);
+        return orderMapper.toResponse(order);
     }
 
     /**
      * Hủy đơn hàng
      */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderResponse cancelOrder(Long id) {
-        log.info("Cancelling order id: {}", id);
-
-        Order order = findOrderById(id);
-
-        // Chỉ cho phép hủy khi status = PENDING hoặc CONFIRMED
-        if (order.getStatus() != OrderStatus.PENDING &&
-                order.getStatus() != OrderStatus.CONFIRMED) {
-            throw new BusinessException(
-                    ErrorCode.BUSINESS_ERROR
-
-            );
-        }
-
-        // Hoàn lại tồn kho
-        for (OrderItem item : order.getItems()) {
-            Product product = item.getProduct();
-            product.setStock(product.getStock() + item.getQuantity());
-            productRepository.save(product);
-        }
-
-        order.setStatus(OrderStatus.CANCELLED);
-        Order cancelledOrder = orderRepository.save(order);
+        Order order = lockOrder(id);
+        requireNextStep(order.getStatus(), OrderStatus.CANCELLED);
+        cancel(order);
 
         log.info("Order cancelled successfully: {}", id);
-        return orderMapper.toResponse(cancelledOrder);
+        return orderMapper.toResponse(order);
+    }
+
+    /**
+     * Giữ lại hàng cho đơn của bản cũ bị thiếu hàng, sau khi kho đã nhập thêm.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public OrderResponse reserveStock(Long id) {
+        Order order = lockOrder(id);
+        if (order.getStockStatus() != StockStatus.REJECTED) {
+            throw new BusinessException(ErrorCode.ORDER_STOCK_NOT_REJECTED);
+        }
+        orderStock.reserve(order);
+        return orderMapper.toResponse(order);
     }
 
     /**
      * Xóa đơn hàng (chỉ khi status = CANCELLED)
      */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteOrder(Long id) {
-        log.info("Deleting order id: {}", id);
-
-        Order order = findOrderById(id);
+        Order order = lockOrder(id);
 
         if (order.getStatus() != OrderStatus.CANCELLED) {
-            throw new BusinessException(
-                    ErrorCode.BUSINESS_ERROR
-
-            );
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR);
         }
-
         if (paymentRepository.existsByOrderId(id)) {
             throw new BusinessException(ErrorCode.ORDER_HAS_PAYMENTS);
         }
 
-        orderRepository.deleteById(id);
+        orderRepository.delete(order);
         log.info("Order deleted successfully: {}", id);
     }
 
-    /**
-     * Helper: Tìm order hoặc throw exception
-     */
-    private Order findOrderById(Long id) {
-        return orderRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(
-                        ErrorCode.RESOURCE_NOT_FOUND
-
-                ));
+    private void cancel(Order order) {
+        requireNothingIssued(order);
+        orderStock.release(order);
+        order.setStatus(OrderStatus.CANCELLED);
     }
 
-    /**
-     * Helper: Validate chuyển trạng thái hợp lệ
-     */
-    private void validateStatusTransition(OrderStatus current, OrderStatus newStatus) {
-        // Không cho phép chuyển từ CANCELLED hoặc COMPLETED
-        if (current == OrderStatus.CANCELLED || current == OrderStatus.COMPLETED) {
-            throw new BusinessException(
-                    ErrorCode.BUSINESS_ERROR
-
-            );
+    /** Thay toàn bộ dòng hàng của đơn và trả về tổng tiền mới. */
+    private BigDecimal replaceItems(Order order, List<OrderItemRequest> requests) {
+        order.getItems().clear();
+        BigDecimal total = BigDecimal.ZERO;
+        for (OrderItemRequest request : requests) {
+            Product product = productRepository.findById(request.getProductId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.PRODUCT_NOT_FOUND));
+            BigDecimal subtotal = request.getPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
+            order.getItems().add(OrderItem.builder()
+                    .order(order)
+                    .product(product)
+                    .quantity(request.getQuantity())
+                    .price(request.getPrice())
+                    .subtotal(subtotal)
+                    .build());
+            total = total.add(subtotal);
         }
+        // Mọi dòng đều dương nên tổng vừa thì từng dòng cũng vừa
+        if (total.compareTo(MAX_AMOUNT) > 0) {
+            throw new BusinessException(ErrorCode.ORDER_AMOUNT_TOO_LARGE);
+        }
+        return total;
+    }
 
-        // Validate flow: PENDING -> CONFIRMED -> PROCESSING -> SHIPPING -> COMPLETED
-        boolean isValid = switch (current) {
-            case PENDING -> newStatus == OrderStatus.CONFIRMED || newStatus == OrderStatus.CANCELLED;
-            case CONFIRMED -> newStatus == OrderStatus.PROCESSING || newStatus == OrderStatus.CANCELLED;
-            case PROCESSING -> newStatus == OrderStatus.SHIPPING;
-            case SHIPPING -> newStatus == OrderStatus.COMPLETED;
-            default -> false;
+    private Customer findCustomer(Long id) {
+        return customerRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CUSTOMER_NOT_FOUND));
+    }
+
+    private Order findOrderById(Long id) {
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /** Mọi thao tác ghi khóa dòng đơn trước tiên, để hai người sửa, hủy, xuất cùng một đơn phải lần lượt. */
+    private Order lockOrder(Long id) {
+        return orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    private void requireNothingIssued(Order order) {
+        if (orderStock.hasIssued(order)) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_ISSUED);
+        }
+    }
+
+    /** BR-D1: xác nhận và xử lý cần đã giữ hàng; giao hàng cần kho đã xuất đủ. */
+    private void requireStockFor(OrderStatus next, Order order) {
+        StockStatus stock = order.getStockStatus();
+        if (next == OrderStatus.SHIPPING && stock != StockStatus.ISSUED) {
+            throw new BusinessException(ErrorCode.ORDER_NOT_FULLY_ISSUED);
+        }
+        boolean holdsStock = stock == StockStatus.RESERVED || stock == StockStatus.ISSUED;
+        if ((next == OrderStatus.CONFIRMED || next == OrderStatus.PROCESSING) && !holdsStock) {
+            throw new BusinessException(ErrorCode.ORDER_STOCK_NOT_RESERVED);
+        }
+    }
+
+    /** PENDING -> CONFIRMED -> PROCESSING -> SHIPPING -> COMPLETED; chỉ hủy được khi PENDING hoặc CONFIRMED (BR-D2). */
+    private void requireNextStep(OrderStatus current, OrderStatus next) {
+        boolean valid = switch (current) {
+            case PENDING -> next == OrderStatus.CONFIRMED || next == OrderStatus.CANCELLED;
+            case CONFIRMED -> next == OrderStatus.PROCESSING || next == OrderStatus.CANCELLED;
+            case PROCESSING -> next == OrderStatus.SHIPPING;
+            case SHIPPING -> next == OrderStatus.COMPLETED;
+            case COMPLETED, CANCELLED -> false;
         };
-
-        if (!isValid) {
-            throw new BusinessException(
-                    ErrorCode.BUSINESS_ERROR
-
-            );
+        if (!valid) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR);
         }
     }
 }

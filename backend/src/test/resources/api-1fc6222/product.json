@@ -1,1 +1,1 @@
-{"success":true,"code":1000,"message":"Success","data":{"id":1,"code":"XM001","name":"Xi Măng Hà Tiên PCB40 50kg","category":{"id":1,"name":"Vật Liệu Kết Cấu"},"unit":"Bao","buyPrice":95000.00,"sellPrice":110000.00,"stock":500}}
+{"success":true,"code":1000,"message":"Success","data":{"id":1,"code":"XM001","name":"Xi Măng Hà Tiên PCB40 50kg","category":{"id":1,"name":"Vật Liệu Kết Cấu"},"unit":"Bao","buyPrice":95000.00,"sellPrice":110000.00,"stock":125,"onHand":380,"reserved":255}}

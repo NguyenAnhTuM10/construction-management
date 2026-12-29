@@ -7,7 +7,7 @@ import com.example.construction_management.entity.ForecastPrediction;
 import com.example.construction_management.entity.Product;
 import com.example.construction_management.enums.StockoutRisk;
 import com.example.construction_management.repository.ForecastPredictionRepository;
-import com.example.construction_management.repository.InventoryTransactionItemRepository;
+import com.example.construction_management.inventory.domain.InventoryTransactionItemRepository;
 import com.example.construction_management.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

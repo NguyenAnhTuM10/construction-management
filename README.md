@@ -26,9 +26,9 @@ A full-stack business management platform for construction material companies, c
 | Module | Highlights |
 |---|---|
 | **Authentication** | JWT access + refresh token, role-based access (ADMIN / SALE / ACCOUNTANT / WAREHOUSE / USER), BCrypt passwords |
-| **Orders** | Full order lifecycle (PENDING → CONFIRMED → PROCESSING → SHIPPING → COMPLETED / CANCELLED), stock auto-deduction on create, stock restore on cancel |
+| **Orders** | Full order lifecycle (PENDING → CONFIRMED → PROCESSING → SHIPPING → COMPLETED / CANCELLED), stock reserved on create and released on cancel, shipping only after the warehouse has issued everything |
 | **Payments** | Partial & full payment tracking, real-time debt calculation per customer, support for CASH / BANK\_TRANSFER / CHEQUE |
-| **Inventory** | Multi-warehouse stock management, IN/OUT transactions with weighted-average cost (WAC), audit log on every mutation |
+| **Inventory** | Multi-warehouse stock management, stock reserved per order, IN/OUT vouchers with weighted-average cost (WAC), append-only movement log |
 | **HR & Payroll** | Employee & department management, monthly salary with overtime calculation (1.5× rate), pay status workflow |
 | **Task Management** | Task assignment per employee, priority levels (LOW → URGENT), status machine with auto-complete timestamp |
 | **Dashboard** | Aggregated KPIs: revenue, customer debt, low-stock alerts, overdue tasks, unpaid salaries |
@@ -54,7 +54,7 @@ React (Ant Design) ──[Axios / REST]──► Spring Boot ──► MySQL
 **Security:** `JwtAuthenticationFilter` authenticates every request and reloads the account from the database, so a role change, lock or deletion applies at once. Roles are checked in one place, `EndpointAccessInterceptor`, from the annotation on each API. An API without one is refused.
 
 **Domain rules worth noting:**
-- `Product.stock` is a cache — source of truth is `InventoryBalance` per (warehouse, product).
+- One source of stock per product: `product_stock` holds `on_hand` and `reserved`; what can be sold is the difference. Only `StockLedger` writes it, reserving with a conditional `UPDATE` so two orders cannot take the same goods.
 - `Order.paidAmount` / `remainingDebt` are derived from the `Payment` list, not stored independently.
 - `Customer.debt` updates automatically on every payment create/delete.
 
@@ -197,6 +197,53 @@ DELETE FROM flyway_schema_history WHERE success = 0;
 ```
 
 Start the backend again. V2 runs once more.
+
+### Startup stops with `Không nâng cấp được: có ... dòng tồn kho đang âm`
+
+Migration V4 runs before the stock tables change. It stops if a warehouse holds a negative quantity, lists the first 20 rows (warehouse code, product code, quantity) with the total count, and changes no data. Open a MySQL shell on the database (`docker exec -it mysql_container mysql -uroot -p construction_db`), then:
+
+```sql
+-- 1. Find every negative row
+SELECT w.code AS warehouse, p.code AS product, b.quantity
+FROM inventory_balances b
+         JOIN warehouses w ON w.id = b.warehouse_id
+         JOIN products p ON p.id = b.product_id
+WHERE b.quantity < 0;
+
+-- 2. Set each one to the quantity you counted in the warehouse (0 or more).
+--    Replace 12, 'KHO001' and 'XM001' with your values.
+UPDATE inventory_balances b
+         JOIN warehouses w ON w.id = b.warehouse_id
+         JOIN products p ON p.id = b.product_id
+SET b.quantity = 12
+WHERE w.code = 'KHO001' AND p.code = 'XM001';
+
+-- 3. Remove the failed run from the Flyway history
+DELETE FROM flyway_schema_history WHERE success = 0;
+```
+
+Start the backend again. V4 runs once more.
+
+### Stock data of an upgraded database
+
+The stock in the warehouses (`inventory_balances`) is kept as it is. The old `products.stock` column is renamed to `legacy_stock` and no longer used. Open orders reserve stock, oldest first; an order that cannot be fully reserved gets `stockStatus = REJECTED`. Delivered orders without enough completed stock-out vouchers are listed by `GET /inventory/reconciliation`. The old user interface never saved which order a sale voucher was for, so those vouchers are listed there too: link each one to its order, otherwise the goods would leave the stock twice. `GET /inventory/sync/check` returns an empty list when the stock tables agree.
+
+### Sample data
+
+Start the backend first so that Flyway creates the schema, then load the scripts in `scripts/`. `seed_data.sql` **deletes the current data**.
+
+| Order | Script | What it adds |
+|---|---|---|
+| 1 | `seed_data.sql` | Catalog, staff, orders, payments, stock vouchers and stock |
+| 2 (optional) | `seed_supplement.sql` | Low stock scenarios for the forecast warnings. Run once, right after step 1. |
+| 3 (optional) | `python seed_historical_data.py` | Sales history for forecasting. History only: it does not change stock. |
+| 4 (optional) | `python seed_forecast_history.py` | Past forecast runs for the products that already have a forecast |
+
+With Docker Compose (the Python scripts default to port 3307; install them with `pip install -r requirements-scripts.txt`):
+
+```bash
+docker exec -i mysql_container sh -c 'mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" construction_db' < scripts/seed_data.sql
+```
 
 ### Tests
 

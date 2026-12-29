@@ -48,7 +48,7 @@ class OrderReadTest extends ApiTest {
         long legacyPartlyPaid = order(1000L, null);
         String token = tokenFor(role);
         List<String> expectedKeys = new ArrayList<>(OLD_KEYS);
-        expectedKeys.addAll(List.of("paidAmount", "remainingDebt"));
+        expectedKeys.addAll(List.of("paidAmount", "remainingDebt", "stockStatus"));
 
         for (String path : listPaths()) {
             Reply reply = api.get(path, token);
@@ -67,12 +67,14 @@ class OrderReadTest extends ApiTest {
     void theWarehouseSeesNeitherPaidAmountNorDebt() {
         long order = order(1500L, 2500L);
         String token = tokenFor("WAREHOUSE");
+        List<String> expectedKeys = new ArrayList<>(OLD_KEYS);
+        expectedKeys.add("stockStatus");
 
         for (String path : listPaths()) {
             Reply reply = api.get(path, token);
             assertThat(reply.status()).as(path + " " + reply).isEqualTo(200);
 
-            assertThat(Reply.keys(find(reply, order))).as(path).containsExactlyElementsOf(OLD_KEYS);
+            assertThat(Reply.keys(find(reply, order))).as(path).containsExactlyElementsOf(expectedKeys);
             assertThat(reply.body()).as(path).doesNotContain("paidAmount", "remainingDebt");
         }
     }

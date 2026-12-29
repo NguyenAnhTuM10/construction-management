@@ -1,5 +1,7 @@
 package com.example.construction_management.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.example.construction_management.enums.StockStatus;
 import com.example.construction_management.enums.OrderStatus;
 
 import java.math.BigDecimal;
@@ -17,12 +19,15 @@ public record OrderBasicResponse(
         OrderStatus status,
         String statusDescription,
         LocalDateTime createdDate,
-        List<OrderItemResponse> items) {
+        List<OrderItemResponse> items,
+        StockStatus stockStatus,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<StockShortage> shortages) {
 
     public static OrderBasicResponse from(OrderResponse order) {
         return new OrderBasicResponse(
                 order.getId(), order.getCustomerId(), order.getCustomerName(),
                 order.getEmployeeId(), order.getEmployeeName(), order.getTotal(),
-                order.getStatus(), order.getStatusDescription(), order.getCreatedDate(), order.getItems());
+                order.getStatus(), order.getStatusDescription(), order.getCreatedDate(), order.getItems(),
+                order.getStockStatus(), order.getShortages());
     }
 }

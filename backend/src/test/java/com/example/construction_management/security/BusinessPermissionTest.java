@@ -109,8 +109,8 @@ class BusinessPermissionTest extends ApiTest {
                 "buyPrice", 1, "sellPrice", 2, "stock", 999999));
 
         assertSuccess(reply);
-        assertThat(jdbc.queryForObject("SELECT stock FROM products WHERE id = ?", Integer.class, set.product()))
-                .isEqualTo(50);
+        assertThat(jdbc.queryForObject("SELECT on_hand FROM product_stock WHERE product_id = ?", Integer.class,
+                set.product())).isEqualTo(100);
     }
 
     @ParameterizedTest

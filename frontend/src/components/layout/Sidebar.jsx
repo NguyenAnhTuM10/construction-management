@@ -7,7 +7,7 @@ import { buildMenuItems } from '../../routes/navigation';
 
 const { Sider } = Layout;
 
-const Sidebar = ({ collapsed, onCollapse }) => {
+const Sidebar = ({ collapsed, onCollapse, isNarrow }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { can } = usePermission();
@@ -23,6 +23,7 @@ const Sidebar = ({ collapsed, onCollapse }) => {
   // Handle menu click
   const handleMenuClick = ({ key }) => {
     navigate(`/${key}`);
+    if (isNarrow) onCollapse(true);
   };
 
   return (
@@ -30,6 +31,9 @@ const Sidebar = ({ collapsed, onCollapse }) => {
       collapsible
       collapsed={collapsed}
       onCollapse={onCollapse}
+      collapsedWidth={isNarrow ? 0 : 80}
+      // Màn hẹp đóng mở bằng nút trên thanh đầu trang
+      trigger={isNarrow ? null : undefined}
       style={{
         overflow: 'auto',
         height: '100vh',

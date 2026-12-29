@@ -21,14 +21,12 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
           unit: product.unit,
           buyPrice: product.buyPrice,
           sellPrice: product.sellPrice,
-          stock: product.stock,
           minStock: product.minStock
         });
       } else {
         form.resetFields();
         form.setFieldsValue({
           unit: 'cái',
-          stock: 0,
           minStock: 10
         });
       }
@@ -74,7 +72,7 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
         style={{ marginTop: 16 }}
       >
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item
               name="code"
               label="Mã sản phẩm"
@@ -91,7 +89,7 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
             </Form.Item>
           </Col>
           
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item
               name="categoryId"
               label="Danh mục"
@@ -124,7 +122,7 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
         </Form.Item>
 
         <Row gutter={16}>
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item
               name="unit"
               label="Đơn vị tính"
@@ -145,23 +143,14 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
             </Form.Item>
           </Col>
           
-          <Col span={8}>
-            <Form.Item
-              name="stock"
-              label="Tồn kho hiện tại"
-              rules={[{ required: true, message: 'Vui lòng nhập số lượng!' }]}
-            >
-              <InputNumber
-                style={{ width: '100%' }}
-                min={0}
-                placeholder="0"
-                formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                parser={value => value.replace(/\$\s?|(,*)/g, '')}
-              />
+          <Col xs={24} sm={8}>
+            {/* Số lượng chỉ đổi qua phiếu kho và đơn hàng, server bỏ qua số gửi từ đây */}
+            <Form.Item label="Số bán được" extra="Muốn thêm hàng thì lập phiếu nhập kho">
+              <InputNumber style={{ width: '100%' }} value={product?.stock ?? 0} disabled />
             </Form.Item>
           </Col>
           
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item
               name="minStock"
               label="Tồn kho tối thiểu"
@@ -182,7 +171,7 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
         <Divider>Giá cả</Divider>
 
         <Row gutter={16}>
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item
               name="buyPrice"
               label="Giá nhập"
@@ -203,7 +192,7 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
             </Form.Item>
           </Col>
           
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item
               name="sellPrice"
               label="Giá bán"
@@ -224,7 +213,7 @@ const ProductFormModal = ({ visible, product, categories, onCancel, onSuccess })
             </Form.Item>
           </Col>
           
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item label="Lợi nhuận">
               <div style={{ 
                 padding: '8px 12px', 

@@ -3,6 +3,12 @@
 Seed dữ liệu demo đa dạng: 5 demand pattern khác nhau để AI service
 chọn đúng model cho từng loại sản phẩm.
 
+Chạy SAU khi ứng dụng đã tạo schema.
+
+Phiếu PX-SEED-… chỉ dựng lịch sử bán cho dự báo: không trừ tồn, không ghi sổ
+biến động. Tồn của sản phẩm do script tạo là số trong PRODUCTS, nằm ở kho
+KHO-MAIN và được ghi sổ như số đầu kỳ, nên GET /inventory/sync/check vẫn rỗng.
+
 Thiết kế để 4 model đều có cơ hội thắng:
 
   PATTERN         HISTORY   MODEL THẮNG     LÝ DO
@@ -248,7 +254,7 @@ def main():
 
         warehouse_id = _ensure_warehouse(cur, conn)
         _ensure_categories(cur, conn)
-        product_rows = _ensure_products(cur, conn)
+        product_rows = _ensure_products(cur, conn, warehouse_id)
 
 
 
@@ -289,12 +295,26 @@ def _reset_seed_data(cur, conn):
     if codes:
         placeholders = ",".join(["%s"] * len(codes))
 
-        # Xóa transaction_items trỏ vào products seed (bất kể transaction_code format nào)
+        # Sản phẩm đã có trong đơn hàng thì giữ lại cùng tồn kho; chỉ bỏ lịch sử bán giả của nó
+        cur.execute(f"""
+            SELECT id FROM products p WHERE p.code IN ({placeholders})
+              AND NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id)
+        """, codes)
+        removable = [row[0] for row in cur.fetchall()]
+
         cur.execute(f"""
             DELETE iti FROM inventory_transaction_items iti
+            JOIN inventory_transactions t ON t.id = iti.transaction_id
             JOIN products p ON iti.product_id = p.id
-            WHERE p.code IN ({placeholders})
+            WHERE p.code IN ({placeholders}) AND t.transaction_code LIKE 'PX-SEED-%%'
         """, codes)
+
+        if removable:
+            ids = ",".join(["%s"] * len(removable))
+            for table in ("inventory_transaction_items", "inventory_balances", "stock_reservations",
+                          "stock_movements", "product_stock", "forecast_predictions"):
+                cur.execute(f"DELETE FROM {table} WHERE product_id IN ({ids})", removable)
+            cur.execute(f"DELETE FROM products WHERE id IN ({ids})", removable)
 
         # Xóa transactions không còn items nào
         cur.execute("""
@@ -303,16 +323,12 @@ def _reset_seed_data(cur, conn):
             WHERE iti.id IS NULL
         """)
 
-        # Xóa inventory_balances trỏ vào products sắp bị xóa
-        cur.execute(f"DELETE ib FROM inventory_balances ib JOIN products p ON ib.product_id = p.id WHERE p.code IN ({placeholders})", codes)
-
-        # Xóa forecast_predictions trỏ vào products sắp bị xóa
-        cur.execute(f"DELETE fp FROM forecast_predictions fp JOIN products p ON fp.product_id = p.id WHERE p.code IN ({placeholders})", codes)
-
-        cur.execute(f"DELETE FROM products WHERE code IN ({placeholders})", codes)
-
     cur.execute("DELETE FROM categories WHERE id IN (1, 2, 3)")
-    cur.execute("DELETE FROM warehouses WHERE code = 'KHO-MAIN'")
+    cur.execute("""
+        DELETE FROM warehouses WHERE code = 'KHO-MAIN'
+          AND id NOT IN (SELECT warehouse_id FROM inventory_balances)
+          AND id NOT IN (SELECT warehouse_id FROM stock_movements WHERE warehouse_id IS NOT NULL)
+    """)
     cur.execute("SET FOREIGN_KEY_CHECKS = 1")
 
     conn.commit()
@@ -343,15 +359,16 @@ def _ensure_categories(cur, conn):
     conn.commit()
 
 
-def _ensure_products(cur, conn):
+def _ensure_products(cur, conn, warehouse_id):
     created = 0
     for code, name, cat_id, unit, buy, sell, stock, *_ in PRODUCTS:
         cur.execute("SELECT id FROM products WHERE code = %s", (code,))
         if not cur.fetchone():
             cur.execute("""
-                INSERT INTO products (code, name, category_id, unit, buy_price, sell_price, stock)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-            """, (code, name, cat_id, unit, buy, sell, stock))
+                INSERT INTO products (code, name, category_id, unit, buy_price, sell_price)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (code, name, cat_id, unit, buy, sell))
+            _open_stock(cur, warehouse_id, cur.lastrowid, stock, buy)
             created += 1
     conn.commit()
     print(f"Products: {created} mới tạo, {len(PRODUCTS) - created} đã tồn tại\n")
@@ -359,7 +376,7 @@ def _ensure_products(cur, conn):
     codes = [p[0] for p in PRODUCTS]
     placeholders = ",".join(["%s"] * len(codes))
     cur.execute(
-        f"SELECT id, code, name, stock, sell_price FROM products WHERE code IN ({placeholders})",
+        f"SELECT id, code, name, sell_price FROM products WHERE code IN ({placeholders})",
         codes,
     )
     db_rows = {row[1]: row for row in cur.fetchall()}  # code → row
@@ -373,6 +390,19 @@ def _ensure_products(cur, conn):
     return result
 
 
+def _open_stock(cur, warehouse_id, product_id, quantity, unit_cost):
+    """Ghi tồn đầu kỳ của sản phẩm mới: số trong kho, số tổng và dòng sổ phải khớp nhau."""
+    cur.execute("""
+        INSERT INTO inventory_balances (warehouse_id, product_id, quantity, average_cost, last_updated)
+        VALUES (%s, %s, %s, %s, NOW())
+    """, (warehouse_id, product_id, quantity, unit_cost))
+    cur.execute("INSERT INTO product_stock (product_id, on_hand) VALUES (%s, %s)", (product_id, quantity))
+    cur.execute("""
+        INSERT INTO stock_movements (product_id, warehouse_id, type, on_hand_change, source_key)
+        VALUES (%s, %s, 'OPENING', %s, CONCAT('SEED:', UUID_SHORT()))
+    """, (product_id, warehouse_id, quantity))
+
+
 def _seed_all(cur, conn, product_rows, warehouse_id, rng) -> int:
     """
     Sinh transactions cho từng sản phẩm theo pattern và history_days riêng.
@@ -384,7 +414,7 @@ def _seed_all(cur, conn, product_rows, warehouse_id, rng) -> int:
     # Map code → product definition
     prod_config = {p[0]: p for p in PRODUCTS}
 
-    for prod_id, prod_code, prod_name, stock, sell_price in product_rows:
+    for prod_id, prod_code, prod_name, sell_price in product_rows:
         cfg = prod_config.get(prod_code)
         if cfg is None:
             continue

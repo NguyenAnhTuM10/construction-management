@@ -93,7 +93,7 @@ class AiServiceContractTest extends MySqlContainerTest {
         long warehouse = data.warehouse();
         product = data.product(category);
         quietProduct = data.product(category);
-        jdbc.update("UPDATE products SET name = 'Xi măng', unit = 'bao', stock = 50 WHERE id = ?", product);
+        jdbc.update("UPDATE products SET name = 'Xi măng', unit = 'bao' WHERE id = ?", product);
         // Giữa trưa, cách hôm nay 5 ngày: không đụng ranh giới ngày hay ranh giới 90 ngày
         exportDay = LocalDate.now().minusDays(5);
         for (long id : new long[]{product, quietProduct}) {

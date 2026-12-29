@@ -32,6 +32,7 @@ const PERMISSIONS = {
 
   'stock.view': [ADMIN, SALE, ACCOUNTANT, WAREHOUSE],
   'warehouse.manage': [ADMIN, WAREHOUSE], // kho, phiếu kho
+  'stock.reconcile': [ADMIN], // gắn phiếu cũ vào đơn, xác nhận đã kiểm kê
   'suppliers.manage': [ADMIN, WAREHOUSE],
   'forecast.view': [ADMIN, WAREHOUSE],
   'forecast.run': [ADMIN],

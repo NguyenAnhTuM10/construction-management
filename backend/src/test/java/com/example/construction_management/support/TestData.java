@@ -71,9 +71,30 @@ public final class TestData {
         return insert("categories", "name", unique("DM "));
     }
 
+    /** Sản phẩm có sẵn 50 cái trong một kho mới. */
     public long product(long categoryId) {
-        return insert("products", "code", unique("SP"), "name", unique("Hàng "), "category_id", categoryId,
-                "unit", "cái", "buy_price", 1000, "sell_price", 2000, "stock", 50);
+        long id = productWithoutStock(categoryId);
+        stock(warehouse(), id, 50);
+        return id;
+    }
+
+    public long productWithoutStock(long categoryId) {
+        long id = insert("products", "code", unique("SP"), "name", unique("Hàng "), "category_id", categoryId,
+                "unit", "cái", "buy_price", 1000, "sell_price", 2000);
+        jdbc.update("INSERT INTO product_stock (product_id) VALUES (?)", id);
+        return id;
+    }
+
+    /** Đặt số đầu kỳ cho một kho chưa có sản phẩm này; mọi bảng tồn khớp nhau như sau một phiếu nhập. */
+    public long stock(long warehouseId, long productId, int quantity) {
+        long id = insert("inventory_balances", "warehouse_id", warehouseId, "product_id", productId,
+                "quantity", quantity, "average_cost", 1000, "last_updated", LocalDateTime.now());
+        jdbc.update("UPDATE product_stock SET on_hand = on_hand + ? WHERE product_id = ?", quantity, productId);
+        jdbc.update("""
+                INSERT INTO stock_movements (product_id, warehouse_id, type, on_hand_change, source_key)
+                VALUES (?, ?, 'OPENING', ?, ?)""", productId, warehouseId, quantity,
+                "OPENING:" + warehouseId + ":" + productId);
+        return id;
     }
 
     public long warehouse() {
@@ -89,8 +110,7 @@ public final class TestData {
     }
 
     public long balance(long warehouseId, long productId) {
-        return insert("inventory_balances", "warehouse_id", warehouseId, "product_id", productId,
-                "quantity", 50, "average_cost", 1000, "last_updated", LocalDateTime.now());
+        return stock(warehouseId, productId, 50);
     }
 
     public long order(long customerId, long employeeId, long productId) {
@@ -99,6 +119,7 @@ public final class TestData {
                 "created_date", LocalDateTime.now());
         insert("order_items", "order_id", id, "product_id", productId, "quantity", 2, "price", 2000,
                 "subtotal", 4000);
+        matchStock(id, productId, "PENDING", 2);
         return id;
     }
 
@@ -110,7 +131,27 @@ public final class TestData {
                 "created_date", LocalDateTime.now());
         insert("order_items", "order_id", id, "product_id", productId, "quantity", 1, "price", total,
                 "subtotal", total);
+        matchStock(id, productId, status, 1);
         return id;
+    }
+
+    /** Điền trạng thái hàng và lượt giữ đúng như ứng dụng để lại khi đơn đi tới {@code status}. */
+    private void matchStock(long orderId, long productId, String status, int quantity) {
+        String stockStatus = switch (status) {
+            case "CANCELLED" -> "RELEASED";
+            case "SHIPPING", "COMPLETED" -> "ISSUED";
+            default -> "RESERVED";
+        };
+        jdbc.update("UPDATE orders SET stock_status = ?, reservation_version = 1 WHERE id = ?", stockStatus, orderId);
+        if (stockStatus.equals("RESERVED")) {
+            jdbc.update("INSERT INTO stock_reservations (order_id, product_id, quantity) VALUES (?, ?, ?)",
+                    orderId, productId, quantity);
+            jdbc.update("UPDATE product_stock SET reserved = reserved + ? WHERE product_id = ?", quantity, productId);
+            jdbc.update("""
+                    INSERT INTO stock_movements (product_id, type, reserved_change, source_key, order_id)
+                    VALUES (?, 'RESERVE', ?, ?, ?)""", productId, quantity,
+                    "RESERVE:" + orderId + ":1:" + productId, orderId);
+        }
     }
 
     public long payment(long orderId, long customerId, Long userId) {

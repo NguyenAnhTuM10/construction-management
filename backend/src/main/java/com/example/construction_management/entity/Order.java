@@ -1,5 +1,6 @@
 package com.example.construction_management.entity;
 
+import com.example.construction_management.enums.StockStatus;
 import com.example.construction_management.enums.OrderStatus;
 import com.example.construction_management.enums.PaymentStatus;
 import jakarta.persistence.*;
@@ -52,6 +53,14 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
+
+    /** Để trống là đơn cũ đã giao mà không đủ phiếu xuất. */
+    @Enumerated(EnumType.STRING)
+    private StockStatus stockStatus;
+
+    /** Tăng mỗi lần giữ hàng theo dòng hàng mới, để mỗi lần giữ có khóa nguồn riêng trong sổ tồn. */
+    @Column(nullable = false)
+    private int reservationVersion;
 
     // ========== PAYMENT FIELDS ==========
 
@@ -125,6 +134,16 @@ public class Order {
         } else {
             this.paymentStatus = PaymentStatus.PARTIAL;
         }
+    }
+
+    /** Mở một lần giữ hàng mới và trả về số phiên bản của nó. */
+    public int nextReservation() {
+        return ++reservationVersion;
+    }
+
+    /** Đơn cũ đã giao nhưng kho chưa có đủ phiếu xuất cho nó. */
+    public boolean isDeliveredWithoutSlip() {
+        return stockStatus == null && (status == OrderStatus.SHIPPING || status == OrderStatus.COMPLETED);
     }
 
     /**

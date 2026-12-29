@@ -64,7 +64,9 @@ class WriteResponseContractTest extends ApiTest {
                 + "\"statusDescription\":\"Chờ xử lý\",\"createdDate\":\"<now>\",\"items\":[{\"id\":<item>,"
                 + "\"productId\":<product>,\"productCode\":\"XM-CHUP\",\"productName\":\"Xi măng\",\"quantity\":3,"
                 + "\"price\":1500.5,\"subtotal\":4501.5}],\"paidAmount\":0,\"remainingDebt\":4501.5,"
-                + "\"paymentStatus\":\"UNPAID\",\"paymentCount\":0},\"timestamp\":\"*\"}");
+                + "\"paymentStatus\":\"UNPAID\",\"paymentCount\":0,"
+                // 1c (AC D3, G2): trường mới đứng cuối
+                + "\"stockStatus\":\"RESERVED\"},\"timestamp\":\"*\"}");
 
         Reply paid = api.post("/payments", token, "{\"orderId\":" + order
                 + ",\"amount\":1000.25,\"paymentDate\":\"2026-12-20T10:11:12.120\",\"paymentMethod\":\"CASH\"}");

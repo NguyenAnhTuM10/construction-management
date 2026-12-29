@@ -35,7 +35,10 @@ CREATE TABLE IF NOT EXISTS forecast_predictions (
 
 -- Xóa dữ liệu cũ theo thứ tự ngược dependency
 TRUNCATE TABLE forecast_predictions;
-TRUNCATE TABLE inventory_audit_logs;
+TRUNCATE TABLE stock_movements;
+TRUNCATE TABLE stock_reservations;
+TRUNCATE TABLE product_stock;
+TRUNCATE TABLE document_counters;
 TRUNCATE TABLE inventory_transaction_items;
 TRUNCATE TABLE inventory_transactions;
 TRUNCATE TABLE inventory_balances;
@@ -139,32 +142,32 @@ INSERT INTO users (id, username, email, password, employee_id, role_id) VALUES
 -- ============================================================
 -- 7. PRODUCTS (20 SKU vật liệu xây dựng)
 -- ============================================================
-INSERT INTO products (id, code, name, category_id, unit, buy_price, sell_price, stock) VALUES
+INSERT INTO products (id, code, name, category_id, unit, buy_price, sell_price) VALUES
 -- Vật liệu kết cấu
-(1,  'XM001', 'Xi Măng Hà Tiên PCB40 50kg',            1, 'Bao',    95000,   110000,   500),
-(2,  'CT001', 'Cát Xây Dựng (Cát Vàng)',               1, 'Khối',  350000,   420000,   200),
-(3,  'DA001', 'Đá Dăm 1x2',                            1, 'Khối',  380000,   450000,   180),
-(4,  'GH001', 'Gạch Tuynel 4 Lỗ 80x80x190',           1, 'Viên',    1800,     2200, 10000),
-(5,  'ST001', 'Thép Tròn Trơn Φ10 CB240T',             1, 'Kg',     18000,    21000,  3000),
-(6,  'ST002', 'Thép Vằn Φ12 CB300V',                  1, 'Kg',     19000,    22500,  2500),
-(7,  'TC001', 'Tôn Lạnh Mạ Kẽm 0.3mm',                1, 'Tấm',    95000,   120000,   200),
+(1,  'XM001', 'Xi Măng Hà Tiên PCB40 50kg',            1, 'Bao',    95000,   110000),
+(2,  'CT001', 'Cát Xây Dựng (Cát Vàng)',               1, 'Khối',  350000,   420000),
+(3,  'DA001', 'Đá Dăm 1x2',                            1, 'Khối',  380000,   450000),
+(4,  'GH001', 'Gạch Tuynel 4 Lỗ 80x80x190',           1, 'Viên',    1800,     2200),
+(5,  'ST001', 'Thép Tròn Trơn Φ10 CB240T',             1, 'Kg',     18000,    21000),
+(6,  'ST002', 'Thép Vằn Φ12 CB300V',                  1, 'Kg',     19000,    22500),
+(7,  'TC001', 'Tôn Lạnh Mạ Kẽm 0.3mm',                1, 'Tấm',    95000,   120000),
 -- Vật liệu hoàn thiện
-(8,  'SN001', 'Sơn Dulux WeatherShield 18L Trắng',     2, 'Lon',   850000,  1050000,    80),
-(9,  'SN002', 'Sơn Jotun Majestic 5L',                 2, 'Lon',   450000,   580000,   120),
-(10, 'BT001', 'Bột Trét Tường Việt Mỹ 25kg',          2, 'Bao',   120000,   155000,   300),
-(11, 'GM001', 'Gạch Men Ceramic 60x60 (hộp 4 viên)',   2, 'Hộp',  220000,   285000,   400),
+(8,  'SN001', 'Sơn Dulux WeatherShield 18L Trắng',     2, 'Lon',   850000,  1050000),
+(9,  'SN002', 'Sơn Jotun Majestic 5L',                 2, 'Lon',   450000,   580000),
+(10, 'BT001', 'Bột Trét Tường Việt Mỹ 25kg',          2, 'Bao',   120000,   155000),
+(11, 'GM001', 'Gạch Men Ceramic 60x60 (hộp 4 viên)',   2, 'Hộp',  220000,   285000),
 -- Thiết bị & điện
-(12, 'DY001', 'Dây Điện Đơn Cadivi 1.5mm',             3, 'Mét',    8500,    10500,  2000),
-(13, 'DY002', 'Dây Điện Đơn Cadivi 2.5mm',             3, 'Mét',   12000,    14500,  1500),
-(14, 'CB001', 'CB MCB LS BKN 20A 2P',                  3, 'Cái',   85000,   115000,   300),
-(15, 'OC001', 'Ổ Cắm Điện Âm Tường Simon',             3, 'Cái',   45000,    65000,   500),
+(12, 'DY001', 'Dây Điện Đơn Cadivi 1.5mm',             3, 'Mét',    8500,    10500),
+(13, 'DY002', 'Dây Điện Đơn Cadivi 2.5mm',             3, 'Mét',   12000,    14500),
+(14, 'CB001', 'CB MCB LS BKN 20A 2P',                  3, 'Cái',   85000,   115000),
+(15, 'OC001', 'Ổ Cắm Điện Âm Tường Simon',             3, 'Cái',   45000,    65000),
 -- Ống & phụ kiện nước
-(16, 'ON001', 'Ống Nhựa PVC Tiền Phong D21 3m',        4, 'Ống',   22000,    30000,   800),
-(17, 'ON002', 'Ống Nhựa PVC Tiền Phong D34 3m',        4, 'Ống',   38000,    50000,   600),
-(18, 'KN001', 'Khớp Nối Thẳng PVC D21',                4, 'Cái',    3500,     5000,  2000),
-(19, 'VK001', 'Van Khóa Cầu Inox D21',                 4, 'Cái',   45000,    68000,   400),
+(16, 'ON001', 'Ống Nhựa PVC Tiền Phong D21 3m',        4, 'Ống',   22000,    30000),
+(17, 'ON002', 'Ống Nhựa PVC Tiền Phong D34 3m',        4, 'Ống',   38000,    50000),
+(18, 'KN001', 'Khớp Nối Thẳng PVC D21',                4, 'Cái',    3500,     5000),
+(19, 'VK001', 'Van Khóa Cầu Inox D21',                 4, 'Cái',   45000,    68000),
 -- Dụng cụ thi công
-(20, 'DC001', 'Xẻng Thi Công Cán Gỗ',                  5, 'Cái',   45000,    68000,   150);
+(20, 'DC001', 'Xẻng Thi Công Cán Gỗ',                  5, 'Cái',   45000,    68000);
 
 -- ============================================================
 -- 8. CUSTOMERS
@@ -488,7 +491,7 @@ INSERT INTO inventory_balances
     (id, warehouse_id, product_id, quantity, average_cost, last_updated)
 VALUES
 -- KHO001
-(1,  1,  1,  380,  95000.00, '2025-05-01 08:00:00'),
+(1,  1,  1,  450,  95000.00, '2025-05-01 08:00:00'),
 (2,  1,  2,  130, 350000.00, '2025-05-01 08:00:00'),
 (3,  1,  3,  100, 380000.00, '2025-05-01 08:00:00'),
 (4,  1,  4, 7000,   1800.00, '2025-05-01 08:00:00'),
@@ -511,7 +514,73 @@ VALUES
 (20, 2, 19,  350,  45000.00, '2025-05-01 08:00:00');
 
 -- ============================================================
--- 19. FORECAST PREDICTIONS (mẫu output từ AI service)
+-- 19. TỒN KHO MỘT NGUỒN SỐ
+-- Mọi số ở đây tính ra từ inventory_balances, đơn và phiếu ở trên,
+-- theo đúng quy tắc chuyển dữ liệu của ứng dụng (migration V5, V6).
+-- ============================================================
+INSERT INTO product_stock (product_id, on_hand)
+SELECT p.id, COALESCE(SUM(b.quantity), 0)
+FROM products p
+         LEFT JOIN inventory_balances b ON b.product_id = p.id
+GROUP BY p.id;
+
+INSERT INTO stock_movements (product_id, warehouse_id, type, on_hand_change, source_key)
+SELECT product_id, warehouse_id, 'OPENING', quantity, CONCAT('OPENING:', warehouse_id, ':', product_id)
+FROM inventory_balances
+WHERE quantity <> 0;
+
+INSERT INTO document_counters (prefix, last_number)
+SELECT loai.prefix, COALESCE(MAX(CAST(SUBSTRING(t.transaction_code, 3) AS UNSIGNED)), 0)
+FROM (SELECT 'PN' AS prefix UNION ALL SELECT 'PX') AS loai
+         LEFT JOIN inventory_transactions t
+                   ON t.transaction_code REGEXP CONCAT('^', loai.prefix, '[0-9]{1,15}$')
+GROUP BY loai.prefix;
+
+UPDATE orders SET stock_status = 'RELEASED' WHERE status = 'CANCELLED';
+
+-- Đơn đã xuất đủ theo phiếu
+UPDATE orders o
+SET o.stock_status = 'ISSUED'
+WHERE o.status <> 'CANCELLED'
+  AND NOT EXISTS (SELECT 1
+                  FROM (SELECT order_id, product_id, SUM(quantity) AS quantity
+                        FROM order_items
+                        GROUP BY order_id, product_id) i
+                  WHERE i.order_id = o.id
+                    AND i.quantity > (SELECT COALESCE(SUM(ti.quantity), 0)
+                                      FROM inventory_transactions t
+                                               JOIN inventory_transaction_items ti ON ti.transaction_id = t.id
+                                      WHERE t.order_id = i.order_id AND ti.product_id = i.product_id
+                                        AND t.type = 'OUT' AND t.status = 'COMPLETED'));
+
+-- Đơn còn mở: giữ theo thứ tự đặt. Đơn #14 đến sau cùng, không còn đủ xi măng.
+-- Đơn đã giao mà thiếu phiếu (#2, #5, #6, #9, #12) để trống stock_status.
+UPDATE orders
+SET stock_status        = IF(id = 14, 'REJECTED', 'RESERVED'),
+    reservation_version = IF(id = 14, 0, 1)
+WHERE status IN ('PENDING', 'CONFIRMED', 'PROCESSING')
+  AND stock_status IS NULL;
+
+-- Các đơn đang giữ chưa xuất phiếu nào nên số giữ bằng số đặt
+INSERT INTO stock_reservations (order_id, product_id, quantity)
+SELECT i.order_id, i.product_id, SUM(i.quantity)
+FROM order_items i
+         JOIN orders o ON o.id = i.order_id
+WHERE o.stock_status = 'RESERVED'
+GROUP BY i.order_id, i.product_id;
+
+UPDATE product_stock s
+    JOIN (SELECT product_id, SUM(quantity) AS quantity FROM stock_reservations GROUP BY product_id) r
+    ON r.product_id = s.product_id
+SET s.reserved = r.quantity;
+
+INSERT INTO stock_movements (product_id, type, reserved_change, source_key, order_id)
+SELECT product_id, 'RESERVE', quantity, CONCAT('RESERVE:', order_id, ':1:', product_id), order_id
+FROM stock_reservations
+ORDER BY order_id, product_id;
+
+-- ============================================================
+-- 20. FORECAST PREDICTIONS (mẫu output từ AI service)
 -- ============================================================
 INSERT INTO forecast_predictions
     (id, product_id, forecast_date, predicted_demand7days, avg_daily_demand,
