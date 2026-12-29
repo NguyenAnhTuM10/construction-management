@@ -91,6 +91,28 @@ const OrderList = () => {
     setOrders(prev => prev.map(o => o.id === updated.id ? { ...o, ...updated } : o));
   };
 
+  // Thao tác bị từ chối thường là do đơn đã đổi ở nơi khác: lấy lại số mới của server
+  const reloadOrders = async () => {
+    try {
+      const res = await orderApi.getAll();
+      setOrders(res.data || res);
+    } catch {
+      // Lỗi của thao tác vừa rồi đã được báo, giữ danh sách đang có
+    }
+  };
+
+  // Cửa sổ chi tiết đang mở cũng phải theo số mới. Form sửa thì không, để khỏi mất dữ liệu đang nhập
+  const syncOrder = async (id) => {
+    try {
+      const res = await orderApi.getById(id);
+      const fresh = res.data || res;
+      applyOrder(fresh);
+      setSelectedOrder(prev => (prev?.id === id ? fresh : prev));
+    } catch {
+      reloadOrders();
+    }
+  };
+
   // Handlers
   const handleCreate = () => {
     refreshProducts();
@@ -106,6 +128,7 @@ const OrderList = () => {
       openModal(true);
     } catch (error) {
       message.error(error.message || 'Không thể tải chi tiết đơn hàng');
+      reloadOrders();
     }
   };
 
@@ -124,6 +147,7 @@ const OrderList = () => {
       setDetailModalVisible(false);
     } catch (error) {
       message.error(error.message || 'Không thể cập nhật trạng thái');
+      syncOrder(record.id);
     }
   };
 
@@ -135,6 +159,7 @@ const OrderList = () => {
       setDetailModalVisible(false);
     } catch (error) {
       message.error(error.message || 'Không thể hủy đơn hàng');
+      syncOrder(record.id);
     }
   };
 
@@ -149,10 +174,11 @@ const OrderList = () => {
       const shortages = getShortages(error);
       if (shortages) setSelectedOrder({ ...record, shortages });
       showStockError(error, 'Không thể giữ hàng');
+      if (!shortages) syncOrder(record.id);
     }
   };
 
-  /** Thiếu hàng thì ném lại lỗi để form giữ nguyên và liệt kê món thiếu. */
+  /** Lỗi thì ném lại để form giữ nguyên dữ liệu và hiện lý do. */
   const handleFormSuccess = async (orderData) => {
     try {
       if (selectedOrder) {
@@ -170,11 +196,9 @@ const OrderList = () => {
       setFormModalVisible(false);
       setSelectedOrder(null);
     } catch (error) {
-      if (getShortages(error)) {
-        await refreshProducts();
-        throw error;
-      }
-      message.error(error.message || 'Có lỗi xảy ra');
+      if (getShortages(error)) await refreshProducts();
+      if (selectedOrder && error.status === 409) reloadOrders();
+      throw error;
     }
   };
 

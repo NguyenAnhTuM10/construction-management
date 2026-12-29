@@ -107,6 +107,7 @@ const TransactionList = () => {
       fetchData(); // Reload để cập nhật dữ liệu mới nhất
     } catch (error) {
       showStockError(error, 'Không thể hoàn thành giao dịch');
+      fetchData(); // Phiếu có thể đã được người khác xử lý
     }
   };
 
@@ -117,6 +118,7 @@ const TransactionList = () => {
       message.success('Đã hủy giao dịch');
     } catch (error) {
       message.error(error.message || 'Không thể hủy giao dịch');
+      fetchData();
     }
   };
 
@@ -136,7 +138,8 @@ const TransactionList = () => {
     const matchSearch = !searchText || 
       (trans.transactionCode || '').toLowerCase().includes(searchText.toLowerCase()) ||
       (trans.warehouseName || '').toLowerCase().includes(searchText.toLowerCase()) ||
-      (trans.supplierName || '').toLowerCase().includes(searchText.toLowerCase());
+      (trans.supplierName || '').toLowerCase().includes(searchText.toLowerCase()) ||
+      (trans.orderId ? `#${trans.orderId}` : '').includes(searchText);
     const matchType = !filterType || trans.type === filterType;
     const matchStatus = !filterStatus || trans.status === filterStatus;
     const matchWarehouse = !filterWarehouse || trans.warehouseId === filterWarehouse;
@@ -193,6 +196,13 @@ const TransactionList = () => {
         const config = TRANSACTION_REASONS[reason] || { label: reason, color: 'default' };
         return <Tag color={config.color}>{config.label}</Tag>;
       }
+    },
+    {
+      title: 'Đơn hàng',
+      dataIndex: 'orderId',
+      key: 'orderId',
+      width: 100,
+      render: (orderId) => (orderId ? <Text strong>#{orderId}</Text> : <Text type="secondary">-</Text>)
     },
     {
       title: 'Kho',
@@ -434,7 +444,7 @@ const TransactionList = () => {
       <Card style={{ marginBottom: 16 }}>
         <Space wrap>
           <Input.Search
-            placeholder="Tìm mã phiếu, kho, NCC..."
+            placeholder="Tìm mã phiếu, mã đơn, kho, NCC..."
             prefix={<SearchOutlined />}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
@@ -490,7 +500,7 @@ const TransactionList = () => {
           columns={columns}
           dataSource={filteredTransactions}
           rowKey="id"
-          scroll={{ x: 1400 }}
+          scroll={{ x: 1500 }}
           pagination={{ 
             pageSize: 10, 
             showSizeChanger: true, 
@@ -574,6 +584,9 @@ const TransactionList = () => {
                     <Tag color={TRANSACTION_REASONS[selectedTransaction.reason]?.color}>
                       {TRANSACTION_REASONS[selectedTransaction.reason]?.label}
                     </Tag>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Đơn hàng">
+                    {selectedTransaction.orderId ? `#${selectedTransaction.orderId}` : '-'}
                   </Descriptions.Item>
                   <Descriptions.Item label="Trạng thái">
                     <Tag color={TRANSACTION_STATUS[selectedTransaction.status]?.color}>

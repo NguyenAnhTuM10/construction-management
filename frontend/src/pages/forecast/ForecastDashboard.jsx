@@ -398,7 +398,7 @@ const ExpandedRow = ({ record }) => {
           <Alert
             type="warning"
             showIcon
-            message={`Tồn kho (${formatNumber(record.currentStock)}) đã dưới ROP (${formatNumber(record.reorderPoint)}) — cần đặt hàng ngay!`}
+            message={`Số bán được (${formatNumber(record.currentStock)}) đã dưới ROP (${formatNumber(record.reorderPoint)}) — cần đặt hàng ngay!`}
             style={{ marginTop: 8, fontSize: 12 }}
           />
         )}
@@ -499,7 +499,7 @@ const ForecastDashboard = () => {
       ),
     },
     {
-      title: 'Tồn kho',
+      title: 'Số bán được',
       dataIndex: 'currentStock',
       key: 'currentStock',
       align: 'right',

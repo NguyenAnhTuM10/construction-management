@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
   Modal, Form, Select, Table, InputNumber, Button, 
-  Space, Typography, Divider, Card, Empty, message
+  Space, Typography, Divider, Card, Empty, Alert, message
 } from 'antd';
 import { PlusOutlined, DeleteOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { ShortageList, getShortages } from '../../components/common';
@@ -19,6 +19,15 @@ const toEmployeeOptions = (employees, currentId) => employees
   .filter(e => e.active !== false || e.id === currentId)
   .map(e => ({ value: e.id, label: e.departmentName ? `${e.name} (${e.departmentName})` : e.name }));
 
+// Server giữ tiền với hai số lẻ
+const roundPrice = (price) => (price === null ? null : Math.round(price * 100) / 100);
+
+// Lỗi kiểm dữ liệu trả về theo ô, ví dụ `items[0].price`: đổi thành tên món cho dễ tìm
+const toErrorDetails = (error, items) => Object.entries(error.data?.data ?? {}).map(([field, reason]) => {
+  const item = items[field.match(/^items\[(\d+)\]/)?.[1]];
+  return { field, text: item ? `${item.productName}: ${reason}` : String(reason) };
+});
+
 /** `employees` chỉ có nghĩa khi người dùng được chọn nhân viên (`canAssignEmployee`). */
 const OrderFormModal = ({
   visible, order, customers, products, employees, canAssignEmployee, onCancel, onSuccess
@@ -28,7 +37,7 @@ const OrderFormModal = ({
   const [orderItems, setOrderItems] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
-  const [shortages, setShortages] = useState(null);
+  const [failure, setFailure] = useState(null); // lần lưu gần nhất hỏng vì sao
   
   const isEditing = !!order;
   const productById = new Map(products.map(p => [p.id, p]));
@@ -52,7 +61,7 @@ const OrderFormModal = ({
       }
       setSelectedProduct(null);
       setQuantity(1);
-      setShortages(null);
+      setFailure(null);
     }
     // Không phụ thuộc `products`: tải lại số bán được thì không được xóa dữ liệu đang nhập
   }, [visible, order, form]);
@@ -115,9 +124,10 @@ const OrderFormModal = ({
   // Cập nhật giá
   const handlePriceChange = (productId, newPrice) => {
     if (newPrice < 0) return;
+    const price = roundPrice(newPrice);
     setOrderItems(orderItems.map(item => 
       item.productId === productId 
-        ? { ...item, price: newPrice, subtotal: item.quantity * newPrice }
+        ? { ...item, price, subtotal: item.quantity * price }
         : item
     ));
   };
@@ -140,7 +150,7 @@ const OrderFormModal = ({
     }
 
     setLoading(true);
-    setShortages(null);
+    setFailure(null);
     try {
       await onSuccess({
         customerId: values.customerId,
@@ -148,7 +158,10 @@ const OrderFormModal = ({
         items: orderItems.map(toRequestItem)
       });
     } catch (error) {
-      setShortages(getShortages(error));
+      const shortages = getShortages(error);
+      setFailure(shortages
+        ? { shortages }
+        : { message: error.message, details: toErrorDetails(error, orderItems) });
     } finally {
       setLoading(false);
     }
@@ -374,11 +387,20 @@ const OrderFormModal = ({
           />
         )}
 
-        {shortages && (
+        {failure?.shortages && (
           <ShortageList
             title="Không đủ hàng, đơn chưa được lưu"
-            shortages={shortages}
+            shortages={failure.shortages}
             style={{ marginTop: 16 }}
+          />
+        )}
+        {failure && !failure.shortages && (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginTop: 16 }}
+            message={failure.details.length ? 'Dữ liệu chưa hợp lệ, đơn chưa được lưu' : failure.message}
+            description={failure.details.length > 0 && failure.details.map(d => <div key={d.field}>{d.text}</div>)}
           />
         )}
       </Form>

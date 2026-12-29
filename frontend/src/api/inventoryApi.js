@@ -27,6 +27,9 @@ export const inventoryTransactionApi = {
 export const inventoryOrderApi = {
   getOrdersToIssue: () => axiosClient.get('/inventory/orders-to-issue'),
   getReconciliation: () => axiosClient.get('/inventory/reconciliation'),
+  linkOrder: (transactionId, orderId) => axiosClient.post(`/inventory/transactions/${transactionId}/link-order`, { orderId }),
+  // Đơn đã giao thiếu phiếu nhưng kho đã được kiểm kê lại
+  settleOrder: (orderId) => axiosClient.post(`/inventory/reconciliation/orders/${orderId}/settle`),
 };
 
 export default { inventoryBalanceApi, inventoryTransactionApi, inventoryOrderApi };

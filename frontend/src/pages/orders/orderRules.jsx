@@ -42,8 +42,10 @@ const NEXT_STEPS = {
 // Server chỉ cho sửa đơn PENDING, hủy đơn PENDING hoặc CONFIRMED
 export const canEditOrder = (order, can) => can('orders.edit') && order.status === 'PENDING';
 
+export const isCancellableStatus = (status) => ['PENDING', 'CONFIRMED'].includes(status);
+
 export const canCancelOrder = (order, can) =>
-  can('orders.edit') && ['PENDING', 'CONFIRMED'].includes(order.status);
+  can('orders.edit') && isCancellableStatus(order.status);
 
 export const canReserveOrder = (order, can) =>
   can('orders.edit') && order.stockStatus === 'REJECTED' && order.status !== 'CANCELLED';

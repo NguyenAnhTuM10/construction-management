@@ -1,4 +1,4 @@
-import { Table, Button, Tag, Empty, Grid, Typography } from 'antd';
+import { Table, Button, Tag, Empty, Grid, Space, Typography } from 'antd';
 import { ExportOutlined } from '@ant-design/icons';
 import { ORDER_STATUS } from '../orders/orderRules';
 import { formatDateTime } from '../../utils/formatters';
@@ -8,8 +8,11 @@ const { Text } = Typography;
 // Phiếu đã lập đủ số nhưng chưa hoàn thành: lập thêm phiếu nữa là trùng
 const hasEnoughSlips = (order) => order.items.every((item) => item.remaining <= item.pending);
 
-/** Đơn còn phải lập phiếu xuất, kèm tiến độ từng món. `actionLabel` là chữ trên nút tạo phiếu. */
-const OrderIssueTable = ({ orders, loading, emptyText, actionLabel, onCreateSlip }) => {
+/**
+ * Đơn còn phải lập phiếu xuất, kèm tiến độ từng món. `actionLabel` là chữ trên nút tạo phiếu,
+ * `renderExtraAction(order)` thêm nút khác cho từng đơn.
+ */
+const OrderIssueTable = ({ orders, loading, emptyText, actionLabel, onCreateSlip, renderExtraAction }) => {
   // Màn rộng thì ghim cột nút cho luôn thấy; màn hẹp ghim sẽ che mất bảng
   const fixedActions = Grid.useBreakpoint().md ? 'right' : false;
   const columns = [
@@ -40,17 +43,22 @@ const OrderIssueTable = ({ orders, loading, emptyText, actionLabel, onCreateSlip
       key: 'actions',
       width: 160,
       fixed: fixedActions,
-      render: (_, order) => (hasEnoughSlips(order) ? (
-        <Text type="secondary">Đã lập đủ phiếu. Vào Giao dịch kho để hoàn thành.</Text>
-      ) : (
-        <Button
-          type="primary"
-          icon={<ExportOutlined />}
-          onClick={() => onCreateSlip(order)}
-        >
-          {actionLabel}
-        </Button>
-      ))
+      render: (_, order) => (
+        <Space direction="vertical">
+          {hasEnoughSlips(order) ? (
+            <Text type="secondary">Đã lập đủ phiếu. Vào Giao dịch kho để hoàn thành.</Text>
+          ) : (
+            <Button
+              type="primary"
+              icon={<ExportOutlined />}
+              onClick={() => onCreateSlip(order)}
+            >
+              {actionLabel}
+            </Button>
+          )}
+          {renderExtraAction?.(order)}
+        </Space>
+      )
     }
   ];
 

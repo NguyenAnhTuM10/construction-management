@@ -28,6 +28,11 @@ const IssueSlipModal = ({ order, title, onClose, onCreated }) => {
       onCreated();
     } catch (error) {
       showStockError(error, 'Không thể tạo phiếu xuất');
+      // 409: đơn đã đổi ở nơi khác, số điền sẵn không còn đúng nên đóng lại và tải danh sách mới
+      if (error.status === 409) {
+        onClose();
+        onCreated();
+      }
     }
   };
 
