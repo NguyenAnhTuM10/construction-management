@@ -169,6 +169,18 @@ public class OrderController {
     }
 
     /**
+     * Giữ lại hàng cho đơn REJECTED (đơn của bản cũ không đủ hàng để giữ)
+     * POST /api/orders/{id}/reserve
+     */
+    @AllowedRoles({RoleName.ADMIN, RoleName.SALE})
+    @PostMapping("/{id}/reserve")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<OrderResponse> reserveStock(@PathVariable Long id) {
+        OrderResponse order = orderService.reserveStock(id);
+        return ApiResponse.success(order, "Đã giữ hàng cho đơn");
+    }
+
+    /**
      * Xóa đơn hàng (chỉ khi đã hủy)
      * DELETE /api/orders/{id}
      */

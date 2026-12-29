@@ -1,5 +1,8 @@
 package com.example.construction_management.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import com.example.construction_management.entity.Order;
 import com.example.construction_management.entity.OrderItem;
 import com.example.construction_management.enums.OrderStatus;
@@ -14,6 +17,11 @@ import java.util.List;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
+    /** Khóa dòng đơn. Phải là câu lệnh đầu tiên của transaction, trước khi đọc trạng thái hay dòng hàng. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.id = :id")
+    Optional<Order> findByIdForUpdate(@Param("id") Long id);
+
     List<Order> findByCustomerId(Long customerId);
     List<Order> findByEmployeeId(Long employeeId);
     List<Order> findByStatus(OrderStatus status);

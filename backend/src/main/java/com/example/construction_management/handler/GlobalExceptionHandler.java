@@ -33,9 +33,9 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
-    ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
+    ResponseEntity<ApiResponse<Object>> handleBusinessException(BusinessException ex) {
         log.warn("Business Exception: {}", ex.getErrorCode());
-        ApiResponse<Void> body = ApiResponse.error(ex.getErrorCode());
+        ApiResponse<Object> body = ApiResponse.errorWithData(ex.getErrorCode(), ex.getDetails());
         body.setMessage(ex.getMessage());
         return ResponseEntity.status(ex.getErrorCode().getStatusCode()).body(body);
     }

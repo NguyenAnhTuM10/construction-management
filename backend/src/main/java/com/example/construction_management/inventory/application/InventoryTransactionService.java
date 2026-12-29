@@ -36,7 +36,8 @@ public class InventoryTransactionService {
     private final OrderRepository orderRepository;
     private final CurrentAccountService currentAccount;
     private final InventoryTransactionMapper transactionMapper;
-    private final InventoryBalanceService inventoryBalanceService;
+    private final SlipCodes slipCodes;
+    private final List<SlipPosting> postings;
 
     public List<InventoryTransactionSummaryResponse> getAllTransactions() {
         return transactionMapper.toSummaryResponseList(transactionRepository.findAll());
@@ -83,7 +84,7 @@ public class InventoryTransactionService {
 
         // Create transaction
         InventoryTransaction transaction = InventoryTransaction.builder()
-                .transactionCode(generateTransactionCode(request.getType()))
+                .transactionCode(slipCodes.next(TransactionType.valueOf(request.getType())))
                 .warehouse(warehouse)
                 .type(TransactionType.valueOf(request.getType()))
                 .reason(TransactionReason.valueOf(request.getReason()))
@@ -153,31 +154,7 @@ public class InventoryTransactionService {
             throw new BusinessException(ErrorCode.CANNOT_COMPLETE_CANCELLED_TRANSACTION);
         }
 
-        // Validate stock before processing OUT transaction
-        if (transaction.getType() == TransactionType.OUT) {
-            for (InventoryTransactionItem item : transaction.getItems()) {
-                Integer currentStock = inventoryBalanceService.getTotalStockByProduct(item.getProduct().getId());
-                if (currentStock < item.getQuantity()) {
-                    log.warn("Không đủ tồn kho cho sản phẩm {}: Cần={}, Hiện có={}",
-                            item.getProduct().getCode(), item.getQuantity(), currentStock);
-                    throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK);
-                }
-            }
-        }
-
-        // Update inventory balance for each item
-        for (InventoryTransactionItem item : transaction.getItems()) {
-            int quantityChange = transaction.getType() == TransactionType.IN
-                    ? item.getQuantity()
-                    : -item.getQuantity();
-
-            inventoryBalanceService.updateBalance(
-                    transaction.getWarehouse().getId(),
-                    item.getProduct().getId(),
-                    quantityChange,
-                    item.getUnitPrice()
-            );
-        }
+        // 1c: khóa đơn, khóa phiếu, chọn SlipPosting rồi check và post
 
         transaction.setStatus(TransactionStatus.COMPLETED);
         InventoryTransaction savedTransaction = transactionRepository.save(transaction);
@@ -220,17 +197,5 @@ public class InventoryTransactionService {
 
         transactionRepository.deleteById(id);
         log.info("Xóa giao dịch: Code={}", transaction.getTransactionCode());
-    }
-
-    private String generateTransactionCode(String type) {
-        String prefix = type.equals("IN") ? "PN" : "PX";
-        String maxCode = transactionRepository.findMaxTransactionCodeByPrefix(prefix);
-
-        if (maxCode == null) {
-            return prefix + "001";
-        }
-
-        int number = Integer.parseInt(maxCode.substring(2)) + 1;
-        return prefix + String.format("%03d", number);
     }
 }

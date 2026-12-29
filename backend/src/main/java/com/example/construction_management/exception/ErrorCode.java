@@ -121,6 +121,15 @@ public enum ErrorCode {
     CATEGORY_NAME_INVALID(5011, "Tên danh mục không được để trống và dài tối đa 100 ký tự", HttpStatus.BAD_REQUEST),
     WAREHOUSE_CODE_EXISTS(5012, "Mã kho đã tồn tại", HttpStatus.CONFLICT),
     SUPPLIER_CODE_EXISTS(5013, "Mã nhà cung cấp đã tồn tại", HttpStatus.CONFLICT),
+    ORDER_STOCK_NOT_RESERVED(5017, "Đơn chưa giữ đủ hàng nên chưa chuyển bước được", HttpStatus.CONFLICT),
+    ORDER_NOT_FULLY_ISSUED(5018, "Đơn chưa xuất đủ hàng khỏi kho nên chưa giao được", HttpStatus.CONFLICT),
+    ORDER_ALREADY_ISSUED(5019, "Đơn đã xuất hàng khỏi kho, không sửa hay hủy được", HttpStatus.CONFLICT),
+    ORDER_NOT_READY_TO_ISSUE(5020, "Chỉ xuất kho cho đơn đang xử lý và đã giữ hàng", HttpStatus.CONFLICT),
+    SLIP_EXCEEDS_ORDER(5021, "Phiếu có món không thuộc đơn hoặc vượt số còn phải xuất", HttpStatus.CONFLICT),
+    SALE_SLIP_NEEDS_ORDER(5022, "Phiếu xuất bán hàng phải gắn với một đơn hàng", HttpStatus.BAD_REQUEST),
+    RECEIPT_CANNOT_HAVE_ORDER(5023, "Phiếu nhập không gắn được với đơn hàng", HttpStatus.BAD_REQUEST),
+    STOCK_LIMIT_EXCEEDED(5024, "Số lượng vượt giới hạn hệ thống lưu được", HttpStatus.BAD_REQUEST),
+    ORDER_STOCK_NOT_REJECTED(5025, "Chỉ giữ lại hàng cho đơn đang thiếu hàng", HttpStatus.CONFLICT),
     INVALID_TASK_STATUS(5014, "Chỉ bắt đầu được công việc đang chờ làm", HttpStatus.CONFLICT),
     FORECAST_SERVICE_UNAVAILABLE(5015, "Dịch vụ dự báo đang không sẵn sàng, hãy thử lại sau", HttpStatus.SERVICE_UNAVAILABLE);
 

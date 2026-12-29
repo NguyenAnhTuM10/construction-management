@@ -4,7 +4,8 @@ import com.example.construction_management.shared.security.AllowedRoles;
 import com.example.construction_management.shared.security.RoleName;
 import com.example.construction_management.dto.ApiResponse;
 import com.example.construction_management.inventory.application.InventoryBalanceService;
-import com.example.construction_management.inventory.application.InventoryBalanceService.StockDiscrepancy;
+import com.example.construction_management.inventory.application.StockQueries;
+import com.example.construction_management.inventory.application.dto.StockMismatch;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -17,45 +18,20 @@ import java.util.List;
 @AllowedRoles({RoleName.ADMIN, RoleName.WAREHOUSE})
 @RequestMapping("/inventory/sync")
 @RequiredArgsConstructor
-@Tag(name = "Inventory Sync", description = "Endpoints để đồng bộ tồn kho giữa InventoryBalance và Product")
+@Tag(name = "Inventory Sync", description = "Kiểm tra số tồn giữa các nguồn")
 public class InventorySyncController {
 
     private final InventoryBalanceService balanceService;
+    private final StockQueries stockQueries;
 
     /**
-     * Đồng bộ tồn kho cho một sản phẩm cụ thể
-     */
-    @PostMapping("/product/{productId}")
-    @Operation(summary = "Đồng bộ tồn kho cho một sản phẩm",
-            description = "Tính lại tổng tồn kho của sản phẩm dựa trên tất cả các kho")
-    public ResponseEntity<ApiResponse<String>> syncProductStock(@PathVariable Long productId) {
-        balanceService.syncProductStock(productId);
-        Integer totalStock = balanceService.getTotalStockByProduct(productId);
-        return ResponseEntity.ok(ApiResponse.success(
-                "Đã đồng bộ tồn kho cho sản phẩm ID: " + productId + ", Tổng tồn kho: " + totalStock));
-    }
-
-    /**
-     * Đồng bộ tồn kho cho TẤT CẢ sản phẩm
-     */
-    @PostMapping("/all")
-    @Operation(summary = "Đồng bộ tồn kho cho tất cả sản phẩm",
-            description = "Tính lại tổng tồn kho cho tất cả sản phẩm dựa trên dữ liệu từ các kho")
-    public ResponseEntity<ApiResponse<SyncResult>> syncAllStocks() {
-        int updatedCount = balanceService.syncAllProductStocks();
-        return ResponseEntity.ok(ApiResponse.success(
-                new SyncResult(updatedCount, "Đã đồng bộ tồn kho cho tất cả sản phẩm")));
-    }
-
-    /**
-     * Kiểm tra các sản phẩm có tồn kho không khớp
+     * Kiểm tra bảng tồn, tồn từng kho, lượt giữ và sổ biến động có khớp nhau không
      */
     @GetMapping("/check")
     @Operation(summary = "Kiểm tra chênh lệch tồn kho",
-            description = "Liệt kê các sản phẩm có tồn kho trong Product không khớp với tổng InventoryBalance")
-    public ResponseEntity<ApiResponse<List<StockDiscrepancy>>> checkDiscrepancies() {
-        List<StockDiscrepancy> discrepancies = balanceService.checkStockDiscrepancies();
-        return ResponseEntity.ok(ApiResponse.success(discrepancies));
+            description = "Liệt kê sản phẩm có số tồn không khớp giữa các nguồn; bình thường danh sách rỗng")
+    public ResponseEntity<ApiResponse<List<StockMismatch>>> checkDiscrepancies() {
+        return ResponseEntity.ok(ApiResponse.success(stockQueries.mismatches()));
     }
 
     /**
@@ -70,11 +46,6 @@ public class InventorySyncController {
         return ResponseEntity.ok(ApiResponse.success(
                 new ProductStockInfo(productId, totalStock)));
     }
-
-    /**
-     * Record để trả về kết quả đồng bộ
-     */
-    public record SyncResult(int updatedCount, String message) {}
 
     /**
      * Record để trả về thông tin tồn kho

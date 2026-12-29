@@ -4,6 +4,10 @@
 package com.example.construction_management.inventory.domain;
 
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -21,8 +25,14 @@ public interface InventoryTransactionRepository extends JpaRepository<InventoryT
 
     List<InventoryTransaction> findByTransactionDateBetween(LocalDateTime start, LocalDateTime end);
 
-    @Query("SELECT MAX(t.transactionCode) FROM InventoryTransaction t WHERE t.transactionCode LIKE ?1%")
-    String findMaxTransactionCodeByPrefix(String prefix);
+    /** Khóa dòng phiếu, sau khi đã khóa dòng đơn của nó. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM InventoryTransaction t WHERE t.id = :id")
+    Optional<InventoryTransaction> findByIdForUpdate(@Param("id") Long id);
+
+    /** Chỉ lấy mã đơn, không nạp phiếu: phải biết đơn nào để khóa đơn trước. Rỗng khi không có phiếu hoặc phiếu không gắn đơn. */
+    @Query("SELECT t.order.id FROM InventoryTransaction t WHERE t.id = :id")
+    Optional<Long> findOrderIdById(@Param("id") Long id);
+
+    boolean existsByOrderIdAndTypeAndStatus(Long orderId, TransactionType type, TransactionStatus status);
 }
-
-

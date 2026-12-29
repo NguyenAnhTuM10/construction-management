@@ -2,24 +2,22 @@ package com.example.construction_management.inventory.domain;
 
 import com.example.construction_management.entity.Product;
 import com.example.construction_management.entity.Warehouse;
-
 import jakarta.persistence.*;
-import lombok.*;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Immutable;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Tồn của một sản phẩm trong một kho. Chỉ đọc: StockLedger là nơi duy nhất ghi bảng này. */
 @Entity
+@Immutable
 @Table(name = "inventory_balances",
         uniqueConstraints = @UniqueConstraint(columnNames = {"warehouse_id", "product_id"}))
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-@EntityListeners(AuditingEntityListener.class)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class InventoryBalance {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,13 +32,10 @@ public class InventoryBalance {
     private Product product;
 
     @Column(nullable = false)
-    @Builder.Default
-    private Integer quantity = 0;
+    private Integer quantity;
 
     @Column(precision = 12, scale = 2)
-    @Builder.Default
-    private BigDecimal averageCost = BigDecimal.ZERO;
+    private BigDecimal averageCost;
 
-    @LastModifiedDate
     private LocalDateTime lastUpdated;
 }

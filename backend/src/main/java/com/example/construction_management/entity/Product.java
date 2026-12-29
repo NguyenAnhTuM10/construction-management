@@ -2,6 +2,7 @@ package com.example.construction_management.entity;
 
 
 
+import org.hibernate.annotations.Formula;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -36,5 +37,23 @@ public class Product {
     @Column(precision = 12, scale = 2)
     private BigDecimal sellPrice = BigDecimal.ZERO;
 
+    // Ba số dưới đây chỉ để đọc; muốn đổi phải đi qua sổ tồn (inventory.application.StockLedger)
+
+    /** Số bán được: trong kho trừ đang giữ. */
+    @Formula("(SELECT s.on_hand - s.reserved FROM product_stock s WHERE s.product_id = id)")
+    @Setter(AccessLevel.NONE)
+    @Builder.Default
     private Integer stock = 0;
+
+    /** Số đang nằm trong mọi kho. */
+    @Formula("(SELECT s.on_hand FROM product_stock s WHERE s.product_id = id)")
+    @Setter(AccessLevel.NONE)
+    @Builder.Default
+    private Integer onHand = 0;
+
+    /** Số đã giữ cho đơn. */
+    @Formula("(SELECT s.reserved FROM product_stock s WHERE s.product_id = id)")
+    @Setter(AccessLevel.NONE)
+    @Builder.Default
+    private Integer reserved = 0;
 }

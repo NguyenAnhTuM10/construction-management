@@ -15,6 +15,7 @@ public interface OrderMapper {
     @Mapping(target = "employeeId", source = "employee.id")
     @Mapping(target = "employeeName", source = "employee.name")
     @Mapping(target = "statusDescription", expression = "java(getStatusDescription(order.getStatus()))")
+    @Mapping(target = "shortages", ignore = true)
     @Mapping(target = "paymentCount", expression = "java(order.getPayments() != null ? order.getPayments().size() : 0)")
     OrderResponse toResponse(Order order);
 

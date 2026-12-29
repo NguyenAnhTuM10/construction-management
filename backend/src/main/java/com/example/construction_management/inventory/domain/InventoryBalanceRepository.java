@@ -1,16 +1,17 @@
 // InventoryBalanceRepository.java
 package com.example.construction_management.inventory.domain;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.repository.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
-@Repository
-public interface InventoryBalanceRepository extends JpaRepository<InventoryBalance, Long> {
+/** Chỉ đọc nên không kế thừa JpaRepository: không có save hay delete để gọi nhầm. */
+public interface InventoryBalanceRepository extends Repository<InventoryBalance, Long> {
+    List<InventoryBalance> findAll();
+
     Optional<InventoryBalance> findByWarehouseIdAndProductId(Long warehouseId, Long productId);
 
     List<InventoryBalance> findByWarehouseId(Long warehouseId);
@@ -45,20 +46,4 @@ public interface InventoryBalanceRepository extends JpaRepository<InventoryBalan
      */
     @Query("SELECT COALESCE(SUM(ib.quantity), 0) FROM InventoryBalance ib WHERE ib.product.id = :productId")
     Integer sumQuantityByProductId(@Param("productId") Long productId);
-
-    /**
-     * Lấy danh sách tồn kho theo danh sách product IDs
-     */
-    @Query("SELECT ib FROM InventoryBalance ib WHERE ib.product.id IN :productIds")
-    List<InventoryBalance> findByProductIdIn(@Param("productIds") List<Long> productIds);
-
-    /**
-     * Xóa tất cả balance của một product
-     */
-    void deleteByProductId(Long productId);
-
-    /**
-     * Xóa tất cả balance của một warehouse
-     */
-    void deleteByWarehouseId(Long warehouseId);
 }

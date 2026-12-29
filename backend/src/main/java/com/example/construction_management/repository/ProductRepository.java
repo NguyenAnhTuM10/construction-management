@@ -10,7 +10,6 @@ import java.util.List;
 public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsByCode(String code);
     List<Product> findByCategory_Id(Long categoryId);
-    List<Product> findByStockLessThan(Integer threshold);
 
     Long countByCategory_Id(Long categoryId);
 
