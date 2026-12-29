@@ -109,7 +109,7 @@ const InventoryList = () => {
       align: 'center'
     },
     {
-      title: 'Tồn kho',
+      title: 'Trong kho',
       dataIndex: 'quantity',
       key: 'quantity',
       width: 120,
@@ -161,7 +161,7 @@ const InventoryList = () => {
     <div>
       <PageHeader
         title="Quản lý tồn kho"
-        subtitle="Theo dõi tồn kho sản phẩm theo từng kho"
+        subtitle="Số hàng đang nằm trong từng kho, chưa trừ phần đang giữ cho đơn"
         breadcrumbs={[{ title: 'Kho hàng' }, { title: 'Tồn kho' }]}
         extra={
           <Space>
@@ -191,7 +191,7 @@ const InventoryList = () => {
         </Col>
         <Col xs={12} sm={6}>
           <Card size="small" hoverable>
-            <Statistic title="Tổng giá trị" value={stats.totalValue} formatter={(v) => formatCurrency(v)} valueStyle={{ color: '#52c41a' }} />
+            <Statistic title="Giá trị hàng trong kho" value={stats.totalValue} formatter={(v) => formatCurrency(v)} valueStyle={{ color: '#52c41a' }} />
           </Card>
         </Col>
       </Row>

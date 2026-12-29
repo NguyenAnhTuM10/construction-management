@@ -96,6 +96,15 @@ const orderApi = {
   },
 
   /**
+   * Giữ lại hàng cho đơn đang thiếu hàng
+   * @param {number} id 
+   * @returns {Promise}
+   */
+  reserve: (id) => {
+    return axiosClient.post(`/orders/${id}/reserve`);
+  },
+
+  /**
    * Xóa đơn hàng
    * @param {number} id 
    * @returns {Promise}

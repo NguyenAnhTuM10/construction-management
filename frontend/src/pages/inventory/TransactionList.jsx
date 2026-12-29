@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { 
   Table, Button, Space, Input, Tag, Card, Row, Col,
   Statistic, Select, DatePicker, Typography, message, Popconfirm,
-  Modal, Descriptions, Divider, Timeline, Tooltip
+  Modal, Descriptions, Divider, Timeline, Tooltip, Grid
 } from 'antd';
 import { 
   PlusOutlined, SearchOutlined, ReloadOutlined,
@@ -11,7 +11,7 @@ import {
   EyeOutlined, PrinterOutlined, UserOutlined, ShopOutlined,
   CalendarOutlined, InboxOutlined
 } from '@ant-design/icons';
-import { PageHeader, Loading } from '../../components/common';
+import { PageHeader, Loading, showStockError } from '../../components/common';
 import { formatCurrency, formatDateTime, formatNumber } from '../../utils/formatters';
 import TransactionFormModal from './TransactionFormModal';
 import { inventoryTransactionApi } from '../../api/inventoryApi';
@@ -57,6 +57,7 @@ const TransactionList = () => {
   const [detailVisible, setDetailVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const screens = Grid.useBreakpoint();
 
   useEffect(() => {
     fetchData();
@@ -105,7 +106,7 @@ const TransactionList = () => {
       message.success('Hoàn thành giao dịch! Tồn kho đã được cập nhật.');
       fetchData(); // Reload để cập nhật dữ liệu mới nhất
     } catch (error) {
-      message.error(error.message || 'Không thể hoàn thành giao dịch');
+      showStockError(error, 'Không thể hoàn thành giao dịch');
     }
   };
 
@@ -126,7 +127,7 @@ const TransactionList = () => {
       setModalVisible(false);
       fetchData(); // Reload data
     } catch (error) {
-      message.error(error.message || 'Có lỗi xảy ra');
+      showStockError(error, 'Có lỗi xảy ra');
       throw error;
     }
   };
@@ -161,7 +162,7 @@ const TransactionList = () => {
       dataIndex: 'transactionCode',
       key: 'transactionCode',
       width: 140,
-      fixed: 'left',
+      fixed: screens.md ? 'left' : false,
       render: (code, record) => {
         const short = code && code.length > 14 ? code.slice(0, 14) + '…' : (code || '-');
         return (
@@ -554,7 +555,7 @@ const TransactionList = () => {
           <>
             {/* Header Info */}
             <Row gutter={[24, 16]}>
-              <Col span={12}>
+              <Col xs={24} md={12}>
                 <Descriptions column={1} size="small" bordered>
                   <Descriptions.Item label="Mã phiếu">
                     <Text strong style={{ color: '#1890ff', fontSize: 16 }}>
@@ -581,7 +582,7 @@ const TransactionList = () => {
                   </Descriptions.Item>
                 </Descriptions>
               </Col>
-              <Col span={12}>
+              <Col xs={24} md={12}>
                 <Descriptions column={1} size="small" bordered>
                   <Descriptions.Item label="Kho hàng">
                     <Space>
@@ -629,6 +630,7 @@ const TransactionList = () => {
               pagination={false}
               size="small"
               bordered
+              scroll={{ x: 700 }}
               summary={() => (
                 <Table.Summary fixed>
                   <Table.Summary.Row style={{ background: selectedTransaction.type === 'IN' ? '#f6ffed' : '#fff1f0' }}>

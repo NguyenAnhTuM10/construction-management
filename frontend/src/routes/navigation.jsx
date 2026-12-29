@@ -39,6 +39,8 @@ const MENU_SECTIONS = [
         { path: 'warehouses', permission: 'warehouse.manage', label: 'Danh sách kho' },
         { path: 'inventory-balance', permission: 'stock.view', label: 'Tồn kho' },
         { path: 'transactions', permission: 'warehouse.manage', label: 'Giao dịch kho' },
+        { path: 'orders-to-issue', permission: 'warehouse.manage', label: 'Đơn chờ xuất' },
+        { path: 'stock-reconciliation', permission: 'warehouse.manage', label: 'Đối chiếu kho' },
         { path: 'forecast', permission: 'forecast.view', label: 'Dự Báo AI', icon: <RobotOutlined style={{ color: '#722ed1' }} /> },
       ],
     },

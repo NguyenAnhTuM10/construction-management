@@ -1,5 +1,5 @@
-import { Suspense, useState } from 'react';
-import { Layout } from 'antd';
+import { Suspense, useEffect, useState } from 'react';
+import { Grid, Layout } from 'antd';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
@@ -9,6 +9,13 @@ const { Content } = Layout;
 
 const MainLayout = () => {
   const [collapsed, setCollapsed] = useState(false);
+  // Màn hẹp: menu ẩn hẳn, mở ra thì đè lên nội dung. Lần dựng đầu chưa đo được nên `md` còn trống
+  const isNarrow = Grid.useBreakpoint().md === false;
+  const sideWidth = collapsed ? 80 : 200;
+
+  useEffect(() => {
+    setCollapsed(isNarrow);
+  }, [isNarrow]);
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -19,11 +26,21 @@ const MainLayout = () => {
       <Sidebar 
         collapsed={collapsed} 
         onCollapse={setCollapsed} 
+        isNarrow={isNarrow}
       />
+      {isNarrow && !collapsed && (
+        <div
+          aria-hidden="true"
+          onClick={() => setCollapsed(true)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.45)', zIndex: 99 }}
+        />
+      )}
 
       {/* Main Content Area */}
       <Layout style={{ 
-        marginLeft: collapsed ? 80 : 200,
+        marginLeft: isNarrow ? 0 : sideWidth,
+        // Không co được thì bảng rộng đẩy cả trang ra ngoài màn hình
+        minWidth: 0,
         transition: 'margin-left 0.2s'
       }}>
         {/* Header */}
@@ -34,8 +51,8 @@ const MainLayout = () => {
 
         {/* Content */}
         <Content style={{
-          margin: 24,
-          padding: 24,
+          margin: isNarrow ? 8 : 24,
+          padding: isNarrow ? 12 : 24,
           background: '#fff',
           borderRadius: 8,
           minHeight: 'calc(100vh - 64px - 48px)' // Trừ header và margin

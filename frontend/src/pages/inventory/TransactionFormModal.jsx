@@ -9,6 +9,7 @@ import {
   PlusOutlined, DeleteOutlined, InboxOutlined
 } from '@ant-design/icons';
 import { formatCurrency } from '../../utils/formatters';
+import { useWarehouseStock } from './useWarehouseStock';
 import dayjs from 'dayjs';
 
 const { Text, Title } = Typography;
@@ -21,14 +22,37 @@ const TRANSACTION_REASONS = {
     { value: 'ADJUST', label: 'Điều chỉnh tăng' },
   ],
   OUT: [
-    { value: 'SALE', label: 'Bán hàng' },
+    // Xuất bán phải gắn với đơn, nên chỉ tạo được từ màn Đơn chờ xuất
+    { value: 'SALE', label: 'Bán hàng', orderOnly: true },
     { value: 'RETURN', label: 'Trả hàng NCC' },
     { value: 'ADJUST', label: 'Điều chỉnh giảm' },
   ]
 };
 
+// Dòng phiếu điền sẵn từ đơn: chỉ các món còn phải xuất
+const toIssueItems = (items) => items
+  .filter(item => item.remaining > 0)
+  .map(item => ({
+    key: item.productId,
+    productId: item.productId,
+    productCode: item.productCode,
+    productName: item.productName,
+    unit: item.unit,
+    quantity: item.remaining,
+    remaining: item.remaining,
+    unitPrice: item.unitPrice,
+    note: ''
+  }));
+
+const toRequestItem = ({ productId, quantity, unitPrice, note }) => ({ productId, quantity, unitPrice, note });
+
+const lineTotal = (item) => (item.quantity || 0) * item.unitPrice;
+
+/** Có `issueOrder` thì đây là phiếu xuất bán cho đơn đó: loại, lý do và danh sách món đã định sẵn. */
 const TransactionFormModal = ({ 
   visible, 
+  issueOrder,
+  title = 'Tạo phiếu giao dịch kho',
   warehouses = [],
   products = [], 
   suppliers = [], 
@@ -42,26 +66,30 @@ const TransactionFormModal = ({
   const [selectedProduct, setSelectedProduct] = useState(null);
 
   const isImport = transactionType === 'IN';
+  const isIssue = !!issueOrder;
+  const warehouseId = Form.useWatch('warehouseId', form);
+  const quantityInWarehouse = useWarehouseStock(warehouseId);
 
   useEffect(() => {
     if (visible) {
+      const type = issueOrder ? 'OUT' : 'IN';
       form.resetFields();
       form.setFieldsValue({
-        type: 'IN',
-        reason: 'PURCHASE',
+        type,
+        reason: issueOrder ? 'SALE' : 'PURCHASE',
         transactionDate: dayjs(),
       });
-      setTransactionType('IN');
-      setItems([]);
+      setTransactionType(type);
+      setItems(issueOrder ? toIssueItems(issueOrder.items) : []);
       setSelectedProduct(null);
     }
-  }, [visible, form]);
+  }, [visible, issueOrder, form]);
 
   // Khi thay đổi loại giao dịch
   const handleTypeChange = (type) => {
     setTransactionType(type);
     form.setFieldsValue({ 
-      reason: type === 'IN' ? 'PURCHASE' : 'SALE',
+      reason: type === 'IN' ? 'PURCHASE' : undefined,
       supplierId: undefined 
     });
   };
@@ -110,10 +138,8 @@ const TransactionFormModal = ({
       productCode: product?.code,
       productName: product?.name,
       unit: product?.unit,
-      stock: product?.stock || 0,
       quantity: quantity,
       unitPrice: unitPrice,
-      subtotal: quantity * unitPrice,
       note: note || ''
     };
 
@@ -134,15 +160,23 @@ const TransactionFormModal = ({
     setItems(items.filter(item => item.key !== key));
   };
 
+  const handleIssueQuantityChange = (key, quantity) => {
+    setItems(items.map(item => (item.key === key ? { ...item, quantity } : item)));
+  };
+
   // Tính tổng tiền
-  const totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
+  const totalAmount = items.reduce((sum, item) => sum + lineTotal(item), 0);
 
   // Submit
   const handleSubmit = async () => {
     try {
-      const values = await form.validateFields(['warehouseId', 'type', 'reason', 'transactionDate']);
+      await form.validateFields(['warehouseId', 'type', 'reason', 'transactionDate']);
+      // validateFields chỉ trả về đúng các ô được nêu, còn nhà cung cấp và ghi chú phải lấy riêng
+      const values = form.getFieldsValue();
+      // Món để 0 là chưa xuất đợt này
+      const requested = items.filter(item => item.quantity > 0);
       
-      if (items.length === 0) {
+      if (requested.length === 0) {
         message.error('Vui lòng thêm ít nhất một sản phẩm!');
         return;
       }
@@ -154,15 +188,10 @@ const TransactionFormModal = ({
         type: values.type,
         reason: values.reason,
         supplierId: values.supplierId || null,
-        orderId: values.orderId || null,
+        orderId: issueOrder?.orderId ?? null,
         transactionDate: values.transactionDate.format('YYYY-MM-DDTHH:mm:ss'),
         note: values.note || '',
-        items: items.map(item => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          note: item.note
-        }))
+        items: requested.map(toRequestItem)
       };
 
       await onSuccess(transactionData);
@@ -194,20 +223,46 @@ const TransactionFormModal = ({
       align: 'center'
     },
     {
-      title: 'Tồn kho',
-      dataIndex: 'stock',
+      title: 'Tồn ở kho chọn',
       key: 'stock',
-      width: 80,
+      width: 100,
       align: 'right',
-      render: (stock) => <Text type={!isImport && stock < 10 ? 'danger' : 'secondary'}>{stock}</Text>
+      render: (_, record) => {
+        const stock = quantityInWarehouse(record.productId);
+        if (stock === null) return <Text type="secondary">-</Text>;
+        const short = !isImport && stock < (record.quantity || 0);
+        return (
+          <>
+            <Text type={short ? 'danger' : 'secondary'}>{stock}</Text>
+            {short && <div><Text type="danger" style={{ fontSize: 12 }}>Không đủ</Text></div>}
+          </>
+        );
+      }
+    },
+    isIssue && {
+      title: 'Còn phải xuất',
+      dataIndex: 'remaining',
+      key: 'remaining',
+      width: 90,
+      align: 'right'
     },
     {
       title: 'SL',
       dataIndex: 'quantity',
       key: 'quantity',
-      width: 80,
+      width: isIssue ? 110 : 80,
       align: 'right',
-      render: (qty) => <Text strong>{qty}</Text>
+      render: (qty, record) => (isIssue ? (
+        <InputNumber
+          aria-label={`Số lượng xuất ${record.productName}`}
+          min={0}
+          max={record.remaining}
+          precision={0}
+          value={qty}
+          onChange={(value) => handleIssueQuantityChange(record.key, value)}
+          style={{ width: 90 }}
+        />
+      ) : <Text strong>{qty}</Text>)
     },
     {
       title: 'Đơn giá',
@@ -219,13 +274,12 @@ const TransactionFormModal = ({
     },
     {
       title: 'Thành tiền',
-      dataIndex: 'subtotal',
       key: 'subtotal',
       width: 130,
       align: 'right',
-      render: (amount) => <Text strong style={{ color: '#1890ff' }}>{formatCurrency(amount)}</Text>
+      render: (_, record) => <Text strong style={{ color: '#1890ff' }}>{formatCurrency(lineTotal(record))}</Text>
     },
-    {
+    !isIssue && {
       title: '',
       key: 'actions',
       width: 50,
@@ -239,14 +293,14 @@ const TransactionFormModal = ({
         />
       )
     }
-  ];
+  ].filter(Boolean);
 
   return (
     <Modal
       title={
         <Space>
           <InboxOutlined style={{ color: '#1890ff' }} />
-          Tạo phiếu giao dịch kho
+          {title}
         </Space>
       }
       open={visible}
@@ -266,13 +320,13 @@ const TransactionFormModal = ({
         {/* Thông tin chung */}
         <Card size="small" title="Thông tin chung" style={{ marginBottom: 16 }}>
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item
                 name="type"
                 label="Loại giao dịch"
                 rules={[{ required: true, message: 'Vui lòng chọn loại!' }]}
               >
-                <Select onChange={handleTypeChange}>
+                <Select onChange={handleTypeChange} disabled={isIssue}>
                   <Select.Option value="IN">
                     <Space>
                       <ArrowDownOutlined style={{ color: '#52c41a' }} />
@@ -289,15 +343,16 @@ const TransactionFormModal = ({
               </Form.Item>
             </Col>
 
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item
                 name="reason"
                 label="Lý do"
                 rules={[{ required: true, message: 'Vui lòng chọn lý do!' }]}
+                extra={!isImport && !isIssue ? 'Xuất bán hàng: vào Kho hàng, mục Đơn chờ xuất.' : undefined}
               >
-                <Select>
+                <Select placeholder="Chọn lý do" disabled={isIssue}>
                   {TRANSACTION_REASONS[transactionType]?.map(reason => (
-                    <Select.Option key={reason.value} value={reason.value}>
+                    <Select.Option key={reason.value} value={reason.value} disabled={reason.orderOnly}>
                       {reason.label}
                     </Select.Option>
                   ))}
@@ -305,7 +360,7 @@ const TransactionFormModal = ({
               </Form.Item>
             </Col>
 
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item
                 name="transactionDate"
                 label="Ngày giao dịch"
@@ -321,7 +376,7 @@ const TransactionFormModal = ({
           </Row>
 
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item
                 name="warehouseId"
                 label="Kho hàng"
@@ -337,32 +392,34 @@ const TransactionFormModal = ({
               </Form.Item>
             </Col>
 
-            <Col span={8}>
-              <Form.Item
-                name="supplierId"
-                label="Nhà cung cấp"
-                rules={[{ required: isImport && form.getFieldValue('reason') === 'PURCHASE', message: 'Vui lòng chọn NCC!' }]}
-              >
-                <Select 
-                  placeholder="Chọn nhà cung cấp" 
-                  showSearch 
-                  optionFilterProp="children"
-                  allowClear
-                  disabled={!isImport}
+            {!isIssue && (
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  name="supplierId"
+                  label="Nhà cung cấp"
+                  rules={[{ required: isImport && form.getFieldValue('reason') === 'PURCHASE', message: 'Vui lòng chọn NCC!' }]}
                 >
-                  {suppliers.map(supplier => (
-                    <Select.Option key={supplier.id} value={supplier.id}>
-                      <Space>
-                        <ShopOutlined />
-                        {supplier.name}
-                      </Space>
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
+                  <Select 
+                    placeholder="Chọn nhà cung cấp" 
+                    showSearch 
+                    optionFilterProp="children"
+                    allowClear
+                    disabled={!isImport}
+                  >
+                    {suppliers.map(supplier => (
+                      <Select.Option key={supplier.id} value={supplier.id}>
+                        <Space>
+                          <ShopOutlined />
+                          {supplier.name}
+                        </Space>
+                      </Select.Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+            )}
 
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item
                 name="note"
                 label="Ghi chú"
@@ -374,128 +431,134 @@ const TransactionFormModal = ({
         </Card>
 
         {/* Thêm sản phẩm */}
-        <Card 
-          size="small" 
-          title="Thêm sản phẩm" 
-          style={{ marginBottom: 16 }}
-          extra={
-            <Tag color={isImport ? 'green' : 'red'}>
-              {isImport ? 'NHẬP KHO' : 'XUẤT KHO'}
-            </Tag>
-          }
-        >
-          <Row gutter={8} align="bottom">
-            <Col span={7}>
-              <Form.Item
-                name="itemProductId"
-                label="Sản phẩm"
-                style={{ marginBottom: 0 }}
-              >
-                <Select
-                  placeholder="Chọn sản phẩm"
-                  onChange={handleProductSelect}
-                  showSearch
-                  optionFilterProp="children"
-                  allowClear
+        {!isIssue && (
+          <Card 
+            size="small" 
+            title="Thêm sản phẩm" 
+            style={{ marginBottom: 16 }}
+            extra={
+              <Tag color={isImport ? 'green' : 'red'}>
+                {isImport ? 'NHẬP KHO' : 'XUẤT KHO'}
+              </Tag>
+            }
+          >
+            <Row gutter={[8, 8]} align="bottom">
+              <Col xs={24} md={7}>
+                <Form.Item
+                  name="itemProductId"
+                  label="Sản phẩm"
+                  style={{ marginBottom: 0 }}
                 >
-                  {products.map(product => (
-                    <Select.Option key={product.id} value={product.id}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span>{product.code} - {product.name}</span>
-                        <Text type="secondary">Tồn: {product.stock || 0}</Text>
-                      </div>
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
+                  <Select
+                    placeholder="Chọn sản phẩm"
+                    onChange={handleProductSelect}
+                    showSearch
+                    optionFilterProp="children"
+                    allowClear
+                  >
+                    {products.map(product => (
+                      <Select.Option key={product.id} value={product.id}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span>{product.code} - {product.name}</span>
+                          <Text type="secondary">
+                            {quantityInWarehouse(product.id) === null ? '' : `Tồn: ${quantityInWarehouse(product.id)}`}
+                          </Text>
+                        </div>
+                      </Select.Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
 
-            <Col span={4}>
-              <Form.Item
-                name="itemQuantity"
-                label="Số lượng"
-                style={{ marginBottom: 0 }}
-              >
-                <InputNumber
+              <Col xs={24} sm={12} md={4}>
+                <Form.Item
+                  name="itemQuantity"
+                  label="Số lượng"
+                  style={{ marginBottom: 0 }}
+                >
+                  <InputNumber
+                    style={{ width: '100%' }}
+                    min={1}
+                    placeholder="0"
+                    addonAfter={selectedProduct?.unit || 'ĐVT'}
+                  />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={12} md={5}>
+                <Form.Item
+                  name="itemPrice"
+                  label={isImport ? 'Giá nhập' : 'Giá xuất'}
+                  style={{ marginBottom: 0 }}
+                >
+                  <InputNumber
+                    style={{ width: '100%' }}
+                    min={0}
+                    step={1000}
+                    placeholder="0"
+                    formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={value => value.replace(/\$\s?|(,*)/g, '')}
+                    addonAfter="đ"
+                  />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={12} md={5}>
+                <Form.Item
+                  name="itemNote"
+                  label="Ghi chú SP"
+                  style={{ marginBottom: 0 }}
+                >
+                  <Input placeholder="Ghi chú" />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} md={3}>
+                <Button 
+                  type="primary" 
+                  icon={<PlusOutlined />}
+                  onClick={handleAddItem}
                   style={{ width: '100%' }}
-                  min={1}
-                  placeholder="0"
-                  addonAfter={selectedProduct?.unit || 'ĐVT'}
-                />
-              </Form.Item>
-            </Col>
+                >
+                  Thêm
+                </Button>
+              </Col>
+            </Row>
 
-            <Col span={5}>
-              <Form.Item
-                name="itemPrice"
-                label={isImport ? 'Giá nhập' : 'Giá xuất'}
-                style={{ marginBottom: 0 }}
-              >
-                <InputNumber
-                  style={{ width: '100%' }}
-                  min={0}
-                  step={1000}
-                  placeholder="0"
-                  formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                  parser={value => value.replace(/\$\s?|(,*)/g, '')}
-                  addonAfter="đ"
-                />
-              </Form.Item>
-            </Col>
-
-            <Col span={5}>
-              <Form.Item
-                name="itemNote"
-                label="Ghi chú SP"
-                style={{ marginBottom: 0 }}
-              >
-                <Input placeholder="Ghi chú" />
-              </Form.Item>
-            </Col>
-
-            <Col span={3}>
-              <Button 
-                type="primary" 
-                icon={<PlusOutlined />}
-                onClick={handleAddItem}
-                style={{ width: '100%' }}
-              >
-                Thêm
-              </Button>
-            </Col>
-          </Row>
-
-          {/* Thông tin sản phẩm đã chọn */}
-          {selectedProduct && (
-            <Card size="small" style={{ marginTop: 12, background: '#f5f5f5' }}>
-              <Row gutter={16}>
-                <Col span={6}>
-                  <Text type="secondary">Mã SP: </Text>
-                  <Text strong style={{ color: '#1890ff' }}>{selectedProduct.code}</Text>
-                </Col>
-                <Col span={6}>
-                  <Text type="secondary">Tồn kho: </Text>
-                  <Text strong style={{ color: selectedProduct.stock < 10 ? '#cf1322' : '#52c41a' }}>
-                    {selectedProduct.stock || 0} {selectedProduct.unit}
-                  </Text>
-                </Col>
-                <Col span={6}>
-                  <Text type="secondary">Giá nhập: </Text>
-                  <Text>{formatCurrency(selectedProduct.buyPrice)}</Text>
-                </Col>
-                <Col span={6}>
-                  <Text type="secondary">Giá bán: </Text>
-                  <Text>{formatCurrency(selectedProduct.sellPrice)}</Text>
-                </Col>
-              </Row>
-            </Card>
-          )}
-        </Card>
+            {/* Thông tin sản phẩm đã chọn */}
+            {selectedProduct && (
+              <Card size="small" style={{ marginTop: 12, background: '#f5f5f5' }}>
+                <Row gutter={16}>
+                  <Col xs={24} sm={12} md={6}>
+                    <Text type="secondary">Mã SP: </Text>
+                    <Text strong style={{ color: '#1890ff' }}>{selectedProduct.code}</Text>
+                  </Col>
+                  <Col xs={24} sm={12} md={6}>
+                    <Text type="secondary">Tồn ở kho chọn: </Text>
+                    <Text strong>
+                      {quantityInWarehouse(selectedProduct.id) === null
+                        ? 'chọn kho để xem'
+                        : `${quantityInWarehouse(selectedProduct.id)} ${selectedProduct.unit}`}
+                    </Text>
+                  </Col>
+                  <Col xs={24} sm={12} md={6}>
+                    <Text type="secondary">Giá nhập: </Text>
+                    <Text>{formatCurrency(selectedProduct.buyPrice)}</Text>
+                  </Col>
+                  <Col xs={24} sm={12} md={6}>
+                    <Text type="secondary">Giá bán: </Text>
+                    <Text>{formatCurrency(selectedProduct.sellPrice)}</Text>
+                  </Col>
+                </Row>
+              </Card>
+            )}
+          </Card>
+        )}
 
         {/* Danh sách sản phẩm đã thêm */}
         <Card 
           size="small" 
-          title={`Danh sách sản phẩm (${items.length})`}
+          title={isIssue ? 'Món còn phải xuất' : `Danh sách sản phẩm (${items.length})`}
           style={{ marginBottom: 16 }}
         >
           <Table
@@ -503,11 +566,12 @@ const TransactionFormModal = ({
             dataSource={items}
             pagination={false}
             size="small"
+            scroll={{ x: isIssue ? 720 : 660 }}
             locale={{ emptyText: 'Chưa có sản phẩm nào' }}
             summary={() => items.length > 0 ? (
               <Table.Summary fixed>
                 <Table.Summary.Row style={{ background: isImport ? '#f6ffed' : '#fff1f0' }}>
-                  <Table.Summary.Cell index={0} colSpan={5}>
+                  <Table.Summary.Cell index={0} colSpan={isIssue ? 6 : 5}>
                     <Text strong>TỔNG CỘNG</Text>
                   </Table.Summary.Cell>
                   <Table.Summary.Cell index={1} align="right">
@@ -515,7 +579,7 @@ const TransactionFormModal = ({
                       {formatCurrency(totalAmount)}
                     </Title>
                   </Table.Summary.Cell>
-                  <Table.Summary.Cell index={2} />
+                  {!isIssue && <Table.Summary.Cell index={2} />}
                 </Table.Summary.Row>
               </Table.Summary>
             ) : null}

@@ -137,7 +137,8 @@ const ProductList = () => {
     total: products.length,
     outOfStock: products.filter(p => p.stock === 0).length,
     lowStock: products.filter(p => p.stock > 0 && p.stock < p.minStock).length,
-    totalValue: products.reduce((sum, p) => sum + (p.stock * p.buyPrice), 0)
+    // Hàng đang giữ cho đơn vẫn còn trong kho nên vẫn tính giá trị
+    totalValue: products.reduce((sum, p) => sum + (p.onHand * p.buyPrice), 0)
   };
 
   // Table columns
@@ -190,10 +191,10 @@ const ProductList = () => {
       sorter: (a, b) => a.sellPrice - b.sellPrice
     },
     {
-      title: 'Tồn kho',
+      title: 'Bán được',
       dataIndex: 'stock',
       key: 'stock',
-      width: 120,
+      width: 170,
       align: 'center',
       render: (stock, record) => {
         let color = 'green';
@@ -208,9 +209,14 @@ const ProductList = () => {
         }
         
         return (
-          <Tag color={color} icon={icon}>
-            {stock} {record.unit}
-          </Tag>
+          <>
+            <Tag color={color} icon={icon}>
+              {stock} {record.unit}
+            </Tag>
+            <div style={{ fontSize: 12, color: '#666' }}>
+              trong kho {record.onHand}, đang giữ {record.reserved}
+            </div>
+          </>
         );
       },
       sorter: (a, b) => a.stock - b.stock
@@ -293,7 +299,7 @@ const ProductList = () => {
         <Col xs={12} sm={6}>
           <Card size="small" hoverable>
             <Statistic 
-              title="Hết hàng" 
+              title="Hết hàng để bán" 
               value={stats.outOfStock}
               prefix={<InboxOutlined />}
               valueStyle={{ color: '#cf1322' }}
@@ -303,7 +309,7 @@ const ProductList = () => {
         <Col xs={12} sm={6}>
           <Card size="small" hoverable>
             <Statistic 
-              title="Sắp hết" 
+              title="Sắp hết hàng bán" 
               value={stats.lowStock}
               prefix={<WarningOutlined />}
               valueStyle={{ color: '#faad14' }}
@@ -313,7 +319,7 @@ const ProductList = () => {
         <Col xs={12} sm={6}>
           <Card size="small" hoverable>
             <Statistic 
-              title="Giá trị tồn kho" 
+              title="Giá trị hàng trong kho" 
               value={stats.totalValue}
               formatter={(value) => formatCurrency(value)}
               valueStyle={{ color: '#52c41a' }}
@@ -349,20 +355,20 @@ const ProductList = () => {
           </Select>
           
           <Select
-            placeholder="Tình trạng kho"
+            placeholder="Số bán được"
             value={filterStock}
             onChange={setFilterStock}
-            style={{ width: 150 }}
+            style={{ width: 190 }}
             allowClear
           >
             <Select.Option value="out">
-              <Tag color="red">Hết hàng</Tag>
+              <Tag color="red">Hết hàng để bán</Tag>
             </Select.Option>
             <Select.Option value="low">
-              <Tag color="orange">Sắp hết</Tag>
+              <Tag color="orange">Sắp hết hàng bán</Tag>
             </Select.Option>
             <Select.Option value="normal">
-              <Tag color="green">Còn hàng</Tag>
+              <Tag color="green">Còn bán được</Tag>
             </Select.Option>
           </Select>
         </Space>

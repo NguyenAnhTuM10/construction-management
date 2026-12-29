@@ -4,13 +4,13 @@ import {
   Space, Typography, Divider, Card, Empty, message
 } from 'antd';
 import { PlusOutlined, DeleteOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { ShortageList, getShortages } from '../../components/common';
 import { formatCurrency } from '../../utils/formatters';
 
 const { Text, Title } = Typography;
 
-// Bản chi tiết đơn không có đơn vị tính, lấy từ danh sách sản phẩm. Sao chép để sửa dòng không đụng đơn gốc
-const toFormItems = (items = [], products) =>
-  items.map(item => ({ ...item, unit: products.find(p => p.id === item.productId)?.unit }));
+// Sao chép để sửa dòng không đụng đơn gốc
+const toFormItems = (items = []) => items.map(item => ({ ...item }));
 
 const toRequestItem = ({ productId, quantity, price }) => ({ productId, quantity, price });
 
@@ -28,8 +28,14 @@ const OrderFormModal = ({
   const [orderItems, setOrderItems] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [shortages, setShortages] = useState(null);
   
   const isEditing = !!order;
+  const productById = new Map(products.map(p => [p.id, p]));
+  // Số đơn này đang giữ, chưa nằm trong số bán được
+  const heldByThisOrder = (productId) => (order?.stockStatus === 'RESERVED'
+    ? order.items?.filter(i => i.productId === productId).reduce((sum, i) => sum + i.quantity, 0)
+    : 0) || 0;
 
   useEffect(() => {
     if (visible) {
@@ -39,15 +45,17 @@ const OrderFormModal = ({
           customerId: order.customerId,
           employeeId: order.employeeId
         });
-        setOrderItems(toFormItems(order.items, products));
+        setOrderItems(toFormItems(order.items));
       } else {
         form.resetFields();
         setOrderItems([]);
       }
       setSelectedProduct(null);
       setQuantity(1);
+      setShortages(null);
     }
-  }, [visible, order, products, form]);
+    // Không phụ thuộc `products`: tải lại số bán được thì không được xóa dữ liệu đang nhập
+  }, [visible, order, form]);
 
   // Thêm sản phẩm vào đơn
   const handleAddItem = () => {
@@ -77,7 +85,6 @@ const OrderFormModal = ({
         productId: product.id,
         productCode: product.code,
         productName: product.name,
-        unit: product.unit,
         quantity: quantity,
         price: product.sellPrice,
         subtotal: quantity * product.sellPrice
@@ -120,23 +127,30 @@ const OrderFormModal = ({
 
   // Submit
   const handleSubmit = async () => {
+    let values;
     try {
-      const values = await form.validateFields();
-      
-      if (orderItems.length === 0) {
-        message.warning('Vui lòng thêm ít nhất 1 sản phẩm!');
-        return;
-      }
+      values = await form.validateFields();
+    } catch {
+      return; // Ant Form đã tự hiện lỗi dưới từng ô
+    }
 
-      setLoading(true);
+    if (orderItems.length === 0) {
+      message.warning('Vui lòng thêm ít nhất 1 sản phẩm!');
+      return;
+    }
+
+    setLoading(true);
+    setShortages(null);
+    try {
       await onSuccess({
         customerId: values.customerId,
         employeeId: values.employeeId,
         items: orderItems.map(toRequestItem)
       });
+    } catch (error) {
+      setShortages(getShortages(error));
+    } finally {
       setLoading(false);
-    } catch {
-      // Ant Form đã tự hiện lỗi dưới từng ô
     }
   };
 
@@ -155,10 +169,25 @@ const OrderFormModal = ({
     },
     {
       title: 'ĐVT',
-      dataIndex: 'unit',
       key: 'unit',
       width: 70,
-      align: 'center'
+      align: 'center',
+      render: (_, record) => productById.get(record.productId)?.unit
+    },
+    {
+      title: 'Bán được',
+      key: 'available',
+      width: 100,
+      align: 'right',
+      render: (_, record) => {
+        const held = heldByThisOrder(record.productId);
+        return (
+          <div>
+            {productById.get(record.productId)?.stock}
+            {held > 0 && <div style={{ fontSize: 12, color: '#666' }}>đang giữ {held}</div>}
+          </div>
+        );
+      }
     },
     {
       title: 'Số lượng',
@@ -283,13 +312,14 @@ const OrderFormModal = ({
               placeholder="Chọn sản phẩm"
               value={selectedProduct}
               onChange={setSelectedProduct}
-              style={{ width: 300 }}
+              style={{ width: 'min(360px, calc(100vw - 96px))' }}
+              popupMatchSelectWidth={false}
               showSearch
               optionFilterProp="children"
             >
               {products.map(p => (
                 <Select.Option key={p.id} value={p.id}>
-                  {p.code} - {p.name} ({formatCurrency(p.sellPrice)}/{p.unit})
+                  {`${p.code} - ${p.name} (${formatCurrency(p.sellPrice)}/${p.unit}) · bán được ${p.stock}`}
                 </Select.Option>
               ))}
             </Select>
@@ -320,10 +350,11 @@ const OrderFormModal = ({
             rowKey="productId"
             pagination={false}
             size="small"
+            scroll={{ x: 720 }}
             summary={() => (
               <Table.Summary>
                 <Table.Summary.Row>
-                  <Table.Summary.Cell index={0} colSpan={4}>
+                  <Table.Summary.Cell index={0} colSpan={5}>
                     <Text strong>Tổng cộng ({orderItems.length} sản phẩm)</Text>
                   </Table.Summary.Cell>
                   <Table.Summary.Cell index={1} align="right">
@@ -340,6 +371,14 @@ const OrderFormModal = ({
           <Empty 
             description="Chưa có sản phẩm nào" 
             image={Empty.PRESENTED_IMAGE_SIMPLE}
+          />
+        )}
+
+        {shortages && (
+          <ShortageList
+            title="Không đủ hàng, đơn chưa được lưu"
+            shortages={shortages}
+            style={{ marginTop: 16 }}
           />
         )}
       </Form>

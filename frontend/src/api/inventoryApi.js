@@ -23,4 +23,10 @@ export const inventoryTransactionApi = {
   delete: (id) => axiosClient.delete(`/inventory/transactions/${id}`),
 };
 
-export default { inventoryBalanceApi, inventoryTransactionApi };
+// Việc kho cần làm cho đơn hàng
+export const inventoryOrderApi = {
+  getOrdersToIssue: () => axiosClient.get('/inventory/orders-to-issue'),
+  getReconciliation: () => axiosClient.get('/inventory/reconciliation'),
+};
+
+export default { inventoryBalanceApi, inventoryTransactionApi, inventoryOrderApi };
