@@ -28,7 +28,7 @@ A full-stack business management platform for construction material companies, c
 | **Authentication** | JWT access + refresh token, role-based access (ADMIN / SALE / ACCOUNTANT / WAREHOUSE / USER), BCrypt passwords |
 | **Orders** | Full order lifecycle (PENDING → CONFIRMED → PROCESSING → SHIPPING → COMPLETED / CANCELLED), stock auto-deduction on create, stock restore on cancel |
 | **Payments** | Partial & full payment tracking, real-time debt calculation per customer, support for CASH / BANK\_TRANSFER / CHEQUE |
-| **Inventory** | Multi-warehouse stock management, IN/OUT transactions with weighted-average cost (WAC), audit log on every mutation |
+| **Inventory** | Multi-warehouse stock management, stock reserved per order, IN/OUT vouchers with weighted-average cost (WAC), append-only movement log |
 | **HR & Payroll** | Employee & department management, monthly salary with overtime calculation (1.5× rate), pay status workflow |
 | **Task Management** | Task assignment per employee, priority levels (LOW → URGENT), status machine with auto-complete timestamp |
 | **Dashboard** | Aggregated KPIs: revenue, customer debt, low-stock alerts, overdue tasks, unpaid salaries |
@@ -54,7 +54,7 @@ React (Ant Design) ──[Axios / REST]──► Spring Boot ──► MySQL
 **Security:** `JwtAuthenticationFilter` authenticates every request and reloads the account from the database, so a role change, lock or deletion applies at once. Roles are checked in one place, `EndpointAccessInterceptor`, from the annotation on each API. An API without one is refused.
 
 **Domain rules worth noting:**
-- `Product.stock` is a cache — source of truth is `InventoryBalance` per (warehouse, product).
+- One source of stock per product: `product_stock` holds `on_hand` and `reserved`; what can be sold is the difference. Only `StockLedger` writes it, reserving with a conditional `UPDATE` so two orders cannot take the same goods.
 - `Order.paidAmount` / `remainingDebt` are derived from the `Payment` list, not stored independently.
 - `Customer.debt` updates automatically on every payment create/delete.
 

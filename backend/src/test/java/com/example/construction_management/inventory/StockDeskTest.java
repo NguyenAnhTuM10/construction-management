@@ -8,6 +8,7 @@ import tools.jackson.databind.JsonNode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,11 +36,50 @@ class StockDeskTest extends StockApiTest {
         JsonNode items = order.path("items");
         assertThat(items).hasSize(2);
         assertThat(Reply.keys(items.get(0))).containsExactly("productId", "productCode", "productName", "unit",
-                "ordered", "issued", "remaining", "unitPrice");
+                "ordered", "issued", "remaining", "pending", "unitPrice");
         assertThat(progress(items.get(0))).isEqualTo(first + " 5 5 0");
         assertThat(progress(items.get(1))).isEqualTo(second + " 40 15 25");
         // (30 * 200 + 10 * 100) / 40
         assertThat(items.get(1).path("unitPrice").asDouble()).isEqualTo(175.0);
+    }
+
+    /** Phiếu đã lập mà chưa hoàn thành phải thấy được, để thủ kho không lập trùng. */
+    @Test
+    void slipsNotYetCompletedAreShownAsPendingAndStillCountAsRemaining() {
+        long product = stocked(100);
+        long order = processingOrder(line(product, 30));
+        issue(order, warehouse, line(product, 5));
+        issueSlip(order, warehouse, line(product, 10));
+        long cancelled = issueSlip(order, warehouse, line(product, 7));
+        ok(api.post("/inventory/transactions/" + cancelled + "/cancel", admin, null));
+
+        JsonNode item = get("/inventory/orders-to-issue").get(0).path("items").get(0);
+
+        assertThat(progress(item)).isEqualTo(product + " 30 5 25");
+        assertThat(item.path("pending").asLong()).isEqualTo(10);
+    }
+
+    /** Đơn của bản cũ đã xuất 3 trên 5 rồi mới thiếu hàng: chỉ còn phải giữ 2. */
+    @Test
+    void reservingAnOldOrderThatWasPartlyIssuedHoldsOnlyTheRest() {
+        long product = stocked(1);
+        long order = legacyOrder(product, 5, "PROCESSING", "REJECTED");
+        long oldSlip = data.transaction(warehouse, product, null, null);
+        jdbc.update("UPDATE inventory_transactions SET type = 'OUT', reason = 'SALE', status = 'COMPLETED',"
+                + " order_id = ? WHERE id = ?", order, oldSlip);
+        jdbc.update("UPDATE inventory_transaction_items SET quantity = 3 WHERE transaction_id = ?", oldSlip);
+
+        assertThat(shortages(get("/orders/" + order))).containsExactly(shortage(product, 2, 1));
+        assertThat(shortages(get("/inventory/reconciliation").path("ordersShortOfStock").get(0)))
+                .containsExactly(shortage(product, 2, 1));
+
+        receive(warehouse, line(product, 1));
+        ok(api.post("/orders/" + order + "/reserve", admin, null));
+        assertThat(held(order)).isEqualTo(Map.of(product, 2));
+
+        issue(order, warehouse, line(product, 2));
+        assertThat(stockStatus(order)).isEqualTo("ISSUED");
+        assertThat(stockOf(product)).isEqualTo(stock(0, 0));
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.example.construction_management.entity.Product;
 import com.example.construction_management.enums.StockStatus;
 import com.example.construction_management.inventory.application.StockLedger;
 import com.example.construction_management.inventory.application.StockLine;
+import com.example.construction_management.inventory.application.UnissuedQuantities;
 import com.example.construction_management.inventory.domain.InventoryTransactionRepository;
 import com.example.construction_management.inventory.domain.TransactionStatus;
 import com.example.construction_management.inventory.domain.TransactionType;
@@ -19,7 +20,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /** Adapter: đổi lời gọi của phần đơn hàng thành lời gọi sổ tồn trong cùng ứng dụng, rồi ghi kết quả lên đơn. */
@@ -29,6 +29,7 @@ class LocalOrderStock implements OrderStock {
 
     private final StockLedger ledger;
     private final InventoryTransactionRepository slips;
+    private final UnissuedQuantities unissued;
 
     @Override
     public void reserve(Order order) {
@@ -71,13 +72,9 @@ class LocalOrderStock implements OrderStock {
         return shortages;
     }
 
-    /** Mỗi sản phẩm một dòng, cộng bằng long, xếp theo productId. Dòng số lượng không dương của dữ liệu cũ bị bỏ qua. */
-    private static List<StockLine> linesOf(Order order) {
-        Map<Long, Long> quantities = order.getItems().stream()
-                .filter(item -> item.getQuantity() > 0)
-                .collect(Collectors.groupingBy(item -> item.getProduct().getId(), TreeMap::new,
-                        Collectors.summingLong(OrderItem::getQuantity)));
-        return quantities.entrySet().stream()
+    /** Đơn của bản cũ có thể đã xuất một phần rồi mới thiếu hàng, nên chỉ giữ phần chưa xuất. */
+    private List<StockLine> linesOf(Order order) {
+        return unissued.of(order).entrySet().stream()
                 .map(entry -> new StockLine(entry.getKey(), entry.getValue()))
                 .toList();
     }
