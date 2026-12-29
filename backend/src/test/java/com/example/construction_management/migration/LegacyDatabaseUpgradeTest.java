@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -54,19 +55,25 @@ class LegacyDatabaseUpgradeTest extends MySqlContainerTest {
 
             upgrade(database);
 
-            // V3 thêm vai trò WAREHOUSE; mọi bảng khác giữ nguyên số dòng
+            // V3 thêm vai trò WAREHOUSE. 1c (AC E2, E3): bỏ inventory_audit_logs (chưa từng có dòng nào), thêm bảng tồn:
+            // 20 sản phẩm, 10 dòng giữ của đơn 7, 10, 13, 14, sổ gồm 20 số đầu kỳ và 10 lần giữ, 2 bộ đếm
             before.merge("roles", 1L, Long::sum);
-            assertThat(database.rowCounts()).isEqualTo(before);
+            assertThat(before.remove("inventory_audit_logs")).isZero();
+            before.putAll(Map.of("product_stock", 20L, "stock_reservations", 10L, "stock_movements", 30L,
+                    "document_counters", 2L));
+            assertThat(database.rowCounts()).containsExactlyInAnyOrderEntriesOf(before);
         }
 
         @Test
         void upgradeKeepsMoneyStockAndSalaryTotals() {
-            Map<String, BigDecimal> before = totals();
+            // 1c (AC E2): cột products.stock cũ nằm ở legacy_stock, không mất số nào
+            Map<String, BigDecimal> before = totals("products.stock");
             assertThat(before.values()).allSatisfy(total -> assertThat(total).isNotZero());
 
             upgrade(database);
 
-            assertThat(totals()).isEqualTo(before);
+            assertThat(totals("products.legacy_stock").values())
+                    .containsExactlyInAnyOrderElementsOf(before.values());
         }
 
         @Test
@@ -75,9 +82,18 @@ class LegacyDatabaseUpgradeTest extends MySqlContainerTest {
 
             upgrade(database);
 
-            Map<String, List<Map<String, Object>>> after = allRows();
-            assertThat(after).containsOnlyKeys(before.keySet());
-            before.forEach((table, rows) -> assertThat(after.get(table)).as(table).containsAll(rows));
+            // 1c đổi có chủ đích: bảng trống inventory_audit_logs bị bỏ, products.stock đổi tên, orders thêm hai cột
+            assertThat(before.remove("inventory_audit_logs")).isEmpty();
+            before.forEach((table, rows) -> {
+                List<Map<String, Object>> after = database.rows(table);
+                rows.forEach(row -> {
+                    Map<String, Object> expected = new LinkedHashMap<>(row);
+                    if (table.equals("products")) {
+                        expected.put("legacy_stock", expected.remove("stock"));
+                    }
+                    assertThat(after).as(table).anySatisfy(kept -> assertThat(kept).containsAllEntriesOf(expected));
+                });
+            });
         }
 
         @Test
@@ -112,8 +128,8 @@ class LegacyDatabaseUpgradeTest extends MySqlContainerTest {
             assertThat(database.history()).startsWith("1 BASELINE ok", "2 SQL ok").allMatch(run -> run.endsWith("ok"));
         }
 
-        private Map<String, BigDecimal> totals() {
-            return Stream.of("orders.total", "payments.amount", "customers.debt", "products.stock",
+        private Map<String, BigDecimal> totals(String productStockColumn) {
+            return Stream.of("orders.total", "payments.amount", "customers.debt", productStockColumn,
                             "inventory_balances.quantity", "salaries.total_salary")
                     .collect(Collectors.toMap(Function.identity(), column -> {
                         String[] parts = column.split("\\.");

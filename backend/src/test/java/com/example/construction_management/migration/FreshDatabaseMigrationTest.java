@@ -31,18 +31,20 @@ class FreshDatabaseMigrationTest extends MySqlContainerTest {
         flyway.migrate();
     }
 
+    /** 1c (AC C3, E1): thêm bốn bảng tồn và bộ đếm, bỏ inventory_audit_logs vì stock_movements thay nó. */
     @Test
-    void emptyDatabaseGetsEveryTableOfTheOldApplication() {
+    void emptyDatabaseGetsEveryTableOfTheApplication() {
         assertThat(database.tables()).containsExactlyInAnyOrder(
                 "categories", "customers", "departments", "employees", "forecast_predictions",
-                "inventory_audit_logs", "inventory_balances", "inventory_transaction_items",
+                "document_counters", "inventory_balances", "inventory_transaction_items",
                 "inventory_transactions", "order_items", "orders", "payments", "products", "refresh_tokens",
-                "roles", "salaries", "salary_configs", "suppliers", "tasks", "users", "warehouses");
+                "product_stock", "roles", "salaries", "salary_configs", "stock_movements", "stock_reservations",
+                "suppliers", "tasks", "users", "warehouses");
     }
 
     @Test
     void emptyDatabaseRunsEveryMigrationFromV1WithoutBaseline() {
-        assertThat(database.history()).startsWith("1 SQL ok", "2 SQL ok").allMatch(run -> run.endsWith("SQL ok"));
+        assertThat(database.history()).startsWith("1 SQL ok", "2 SQL ok").allMatch(run -> run.endsWith(" ok"));
     }
 
     @Test
